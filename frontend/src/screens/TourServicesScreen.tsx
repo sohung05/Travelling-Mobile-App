@@ -22,7 +22,7 @@ import { COLORS, SIZES, FONTS, SHADOWS } from '../constants/theme';
 import { RootStackParamList, Destination } from '../types';
 import { Header, Button, SectionEyebrow } from '../components';
 import { useAuth } from '../contexts/AuthContext';
-import { formatDestinationPrice, getDestinationPrice } from '../utils/destination';
+import { formatDestinationPrice, formatPriceAmount, getDestinationPrice } from '../utils/destination';
 import { useDarkMode } from '../contexts/DarkModeContext';
 
 type RouteProps = RouteProp<RootStackParamList, 'TourServices'>;
@@ -159,14 +159,7 @@ const TourServicesScreen = () => {
   }, [selectedServices, participants]);
 
   const formatAmount = (amount: number) => {
-    if (amount >= 100000) {
-      try {
-        return `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`;
-      } catch {
-        return `${Math.round(amount).toLocaleString('vi-VN')} ₫`;
-      }
-    }
-    return `$${amount.toLocaleString('en-US')}`;
+    return formatPriceAmount(amount);
   };
 
   const calculateTotalPrice = () => {

@@ -25,7 +25,7 @@ const getAiChatbotUrl = () => {
 export const TRAVEL_PROMPT_SUGGESTIONS = [
   {
     id: '1',
-    icon: 'beach-outline',
+    icon: 'sunny-outline',
     title: 'Gợi ý tour biển mùa hè',
     prompt: 'Gợi ý cho tôi các tour du lịch biển đẹp và giá hợp lý trong nước và quốc tế?',
   },
@@ -111,10 +111,10 @@ THÔNG TIN GÓI DỊCH VỤ & PHỤ THU KHI ĐẶT TOUR:
 - Phương thức thanh toán: Thẻ tín dụng, Ví điện tử, Chuyển khoản ngân hàng (trạng thái Đã xác nhận - CONFIRMED) hoặc Thanh toán khi nhận dịch vụ COD (Chờ xử lý - PENDING).
 - Chính sách hoàn hủy: Hủy trước 7 ngày hoàn 100%, trước 3-6 ngày hoàn 70%, trước 24-48h hoàn 50%, dưới 24h không hoàn tiền. Người dùng có thể hủy trực tiếp tại tab "Chuyến đi (Trips)" -> "Sắp khởi hành" -> bấm nút "Hủy".
 
-QUY TẮC TƯ VẤN:
-1. Luôn ưu tiên gợi ý đúng tên tour và báo đúng mức giá đang có trong danh sách dữ liệu thực tế ở trên.
-2. Nếu khách hỏi tính tổng chi phí cho nhiều người hoặc kèm gói dịch vụ, hãy tính toán chi tiết giúp khách.
-3. Nếu khách hỏi kinh nghiệm du lịch, thời tiết, ăn uống, văn hóa hoặc câu hỏi tự do, hãy kết hợp kiến thức du lịch của bạn để tư vấn thật hữu ích.`;
+QUY TẮC TƯ VẤN (RẤT QUAN TRỌNG):
+1. Giao diện ứng dụng ĐÃ TỰ ĐỘNG HIỂN THỊ THẺ TOUR TRỰC QUAN (gồm ảnh, tên tour, số sao, thời lượng, điểm nổi bật, giá tiền và nút "Xem chi tiết" / "Đặt ngay") ngay bên dưới tin nhắn của bạn.
+2. Vì vậy, khi giới thiệu hoặc gợi ý các tour có trong danh sách, bạn CHỈ CẦN trả lời ngắn gọn 1 - 2 câu dẫn dắt thân thiện (có nhắc tên tour để hệ thống gắn thẻ, nhưng TUYỆT ĐỐI KHÔNG liệt kê dài dòng lại giá, thời lượng, điểm nổi bật của từng tour bằng chữ).
+3. Chỉ trả lời chi tiết bằng chữ khi khách hỏi cách tính tổng tiền nhiều người, hỏi kinh nghiệm ăn chơi/thời tiết hoặc chính sách hoàn hủy.`;
 };
 
 // ============================================================================
@@ -297,11 +297,7 @@ Bạn mở tab **Chuyến đi (Trips)** ở thanh menu dưới cùng $\rightarro
       .sort((a, b) => getDestinationPrice(a) - getDestinationPrice(b));
 
     if (affordable.length > 0) {
-      const listText = affordable
-        .slice(0, 5)
-        .map((d, i) => formatTourItemBullet(d, i))
-        .join('\n\n');
-      return `💰 **Các tour du lịch có mức giá cực tốt (dưới ${formatPriceAmount(maxVnd)}) đang mở bán trên hệ thống:**\n\n${listText}\n\n👉 Bạn ấn tượng với tuyến nào nhất để mình tư vấn lịch trình chi tiết và tính tổng chi phí cho bạn nhé!`;
+      return `💰 Dưới đây là các tuyến tour có mức giá tốt nhất (**dưới ${formatPriceAmount(maxVnd)}**) trên hệ thống. Bạn bấm **Xem chi tiết** hoặc **Đặt ngay** trên thẻ bên dưới nhé:`;
     }
   }
 
@@ -378,33 +374,12 @@ Bạn mở tab **Chuyến đi (Trips)** ở thanh menu dưới cùng $\rightarro
 
     if (scored.length === 1) {
       const d = scored[0].destination;
-      const price = formatPriceAmount(getDestinationPrice(d));
-      const highlights =
-        d.highlights && d.highlights.length > 0
-          ? d.highlights.map((h) => `  • ${h}`).join('\n')
-          : '  • Tham quan các danh thắng nổi tiếng và trải nghiệm ẩm thực địa phương';
-      const amenities =
-        d.amenities && d.amenities.length > 0
-          ? d.amenities.join(', ')
-          : 'Khách sạn tiêu chuẩn, Bữa sáng, Hướng dẫn viên, Xe đưa đón';
-
-      return `🌟 **Thông tin chi tiết tuyến: ${d.name}**
-- **Quốc gia / Khu vực:** ${d.country}
-- **Thời lượng:** ${d.duration || '5 ngày'}
-- **Giá tour cơ bản:** **${price} / khách**
-- **Đánh giá:** ${d.rating} ⭐ (${d.reviews || 120} lượt đánh giá)
-- **Mô tả:** ${d.description || d.shortDescription || 'Hành trình khám phá trọn vẹn với dịch vụ chất lượng cao.'}
-- **Các điểm tham quan nổi bật:**
-${highlights}
-- **Tiện ích đi kèm:** ${amenities}
-
-💡 *Bạn có thể mở trang chi tiết của tour **${d.name}** và bấm **"Đặt ngay"** để chọn ngày khởi hành cùng các gói dịch vụ (Cơ bản / Nâng cao / Luxury) nhé!*`;
+      return `🌟 Mình tìm thấy tuyến **${d.name}** phù hợp với yêu cầu của bạn! Bạn có thể bấm **Xem chi tiết** hoặc **Đặt ngay** ở thẻ bên dưới nhé:`;
     }
 
     if (scored.length > 1) {
-      const topMatches = scored.slice(0, 5).map((item) => item.destination);
-      const listText = topMatches.map((d, i) => formatTourItemBullet(d, i)).join('\n\n');
-      return `✈️ **Mình tìm thấy ${scored.length} tuyến tour phù hợp với yêu cầu của bạn trên hệ thống:**\n\n${listText}\n\n👉 Bạn muốn xem chi tiết lịch trình hay tính tổng chi phí của tour nào trong danh sách trên, cứ nhắn tên tour đó cho mình nhé!`;
+      const count = Math.min(scored.length, 4);
+      return `✈️ Mình gợi ý cho bạn **${count} tuyến tour** phù hợp nhất bên dưới. Bạn chọn **Xem chi tiết** hoặc **Đặt ngay** trên thẻ tour bạn yêu thích nhé:`;
     }
   }
 
@@ -421,6 +396,133 @@ ${highlights}
 Hiện tại hệ thống Travelling App đang có **${destinations.length} tuyến tour** trong nước (*Nha Trang, Đà Nẵng, Sapa, Hà Giang, Hạ Long, Ninh Bình, Đà Lạt, Cà Mau, Phong Nha...*) và quốc tế (*Nhật Bản, Hàn Quốc, Trung Quốc, Đài Loan, Thái Lan, Malaysia, Pháp, Bali, Dubai, Ai Cập, Hoa Kỳ...*).${featuredText}
 
 👉 Bạn hãy nhắn **tên địa điểm** muốn đi hoặc **mức ngân sách dự kiến** (ví dụ: *"Tour đi Sapa"*, *"Tour Nhật Bản"*, *"Tour dưới 6 triệu"*) để mình tra cứu thông tin và báo giá chính xác cho bạn nhé!`;
+};
+
+/**
+ * Tìm danh sách các tour liên quan từ câu hỏi của người dùng và câu trả lời của AI
+ * để hiển thị thẻ Tour Card tương tác (Xem chi tiết / Đặt ngay) ngay dưới tin nhắn
+ */
+const extractRelevantDestinations = (
+  userQuery: string,
+  aiReplyText: string,
+  destinations: Destination[]
+): Destination[] => {
+  if (!destinations || destinations.length === 0) return [];
+
+  const normQuery = normalizeVietnamese(userQuery);
+  const normReply = normalizeVietnamese(aiReplyText);
+
+  // Nếu câu hỏi chỉ thuần túy về hủy tour, hoàn tiền, phương thức thanh toán, chào hỏi -> không đính kèm thẻ tour
+  const isPurePolicyOrGreeting =
+    /^(hi|hello|xin chao|chao|alo|hey|chao ban|chao bot|ban la ai)(\b|$)/.test(normQuery) ||
+    ((normQuery.includes('huy') ||
+      normQuery.includes('hoan tien') ||
+      normQuery.includes('thanh toan') ||
+      normQuery.includes('goi nang cao') ||
+      normQuery.includes('goi luxury')) &&
+      !normQuery.includes('tour di'));
+
+  if (isPurePolicyOrGreeting) {
+    return [];
+  }
+
+  const matchedMap = new Map<string, { destination: Destination; score: number }>();
+
+  // 1. Kiểm tra các tour được nhắc tên trực tiếp trong câu trả lời của AI
+  for (const d of destinations) {
+    const nameNorm = normalizeVietnamese(d.name);
+    if (nameNorm.length >= 4 && normReply.includes(nameNorm)) {
+      matchedMap.set(d.id, { destination: d, score: 100 });
+    }
+  }
+
+  // 2. Nếu câu hỏi có mức ngân sách (ví dụ "dưới 6 triệu")
+  const millionMatch = normQuery.match(/(\d+)\s*(tr|trieu)/);
+  if (millionMatch || normQuery.includes('tiet kiem') || normQuery.includes('gia re')) {
+    const budgetMillions = millionMatch ? parseInt(millionMatch[1], 10) : 7;
+    const maxVnd = budgetMillions * 1000000;
+    destinations
+      .filter((d) => {
+        const p = getDestinationPrice(d);
+        return p >= 100000 && p <= maxVnd;
+      })
+      .sort((a, b) => getDestinationPrice(a) - getDestinationPrice(b))
+      .slice(0, 4)
+      .forEach((d, idx) => {
+        if (!matchedMap.has(d.id)) {
+          matchedMap.set(d.id, { destination: d, score: 50 - idx });
+        }
+      });
+  }
+
+  // 3. Chấm điểm khớp theo từ khóa địa điểm / danh mục trong câu hỏi của người dùng
+  const stopWords = new Set([
+    'toi', 'minh', 'ban', 'cho', 'hoi', 'muon', 'di', 'du', 'lich', 'tour',
+    'nao', 'co', 'khong', 'dep', 'nhat', 'gia', 'bao', 'nhieu', 'tu', 'van',
+    'giup', 've', 'lich', 'trinh', 'ngay', 'dem', 'o', 'tai', 'den', 'voi',
+    'nhung', 'cac', 'mot', 'va', 'hoac', 'la', 'the', 'nao', 'vay', 'nhi',
+    'xem', 'tim', 'kiem', 'goi', 'y', 'diem', 'tren', 'ung', 'dung', 'app',
+    'mua', 'he', 'trong', 'nuoc', 'quoc', 'te', 'hop', 'ly',
+  ]);
+
+  const queryTokens = normQuery
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !stopWords.has(w));
+
+  for (const d of destinations) {
+    const nameNorm = normalizeVietnamese(d.name);
+    const countryNorm = normalizeVietnamese(d.country);
+    const descNorm = normalizeVietnamese(d.description || '');
+    const highlightsNorm = normalizeVietnamese((d.highlights || []).join(' '));
+    const categoryNorm = normalizeVietnamese(d.category || '');
+
+    let score = matchedMap.get(d.id)?.score || 0;
+
+    for (let i = 0; i < queryTokens.length - 1; i++) {
+      const phrase = `${queryTokens[i]} ${queryTokens[i + 1]}`;
+      if (nameNorm.includes(phrase)) score += 25;
+      if (countryNorm.includes(phrase)) score += 18;
+      if (highlightsNorm.includes(phrase) || descNorm.includes(phrase)) score += 8;
+    }
+
+    for (const token of queryTokens) {
+      if (token.length >= 3) {
+        if (nameNorm.includes(token)) score += 6;
+        if (countryNorm.includes(token)) score += 5;
+        if (highlightsNorm.includes(token)) score += 3;
+      }
+      if ((token === 'bien' || token === 'dao') && categoryNorm === 'beach') score += 10;
+      if ((token === 'nui' || token === 'rung') && categoryNorm === 'nature') score += 8;
+      if ((token === 'van' || token === 'hoa' || token === 'chua') && categoryNorm === 'cultural') score += 6;
+      if ((token === 'luxury' || token === 'sang' || token === 'vip') && categoryNorm === 'luxury') score += 10;
+    }
+
+    if ((normQuery.includes('han quoc') || normQuery.includes('korea') || normQuery.includes('seoul')) && (nameNorm.includes('seoul') || countryNorm.includes('korea') || countryNorm.includes('han quoc'))) {
+      score += 30;
+    }
+    if ((normQuery.includes('da lat') || normQuery.includes('langbiang') || normQuery.includes('samten')) && (nameNorm.includes('samten') || nameNorm.includes('langbiang') || descNorm.includes('da lat'))) {
+      score += 30;
+    }
+    if ((normQuery.includes('my') || normQuery.includes('usa') || normQuery.includes('hoa ky') || normQuery.includes('hollywood')) && nameNorm.includes('hoa ky')) {
+      score += 30;
+    }
+    if ((normQuery.includes('dai loan') || normQuery.includes('taiwan') || normQuery.includes('dai bac')) && nameNorm.includes('taiwan')) {
+      score += 30;
+    }
+    if ((normQuery.includes('thai lan') || normQuery.includes('thailand') || normQuery.includes('bangkok') || normQuery.includes('pattaya')) && nameNorm.includes('thailand')) {
+      score += 30;
+    }
+
+    if (score >= 8) {
+      matchedMap.set(d.id, { destination: d, score });
+    }
+  }
+
+  return Array.from(matchedMap.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map((item) => item.destination);
 };
 
 // ============================================================================
@@ -488,5 +590,34 @@ export const chatbotService = {
     // 3. Tra cứu thông minh trực tiếp trên dữ liệu 32 tour MongoDB
     await new Promise((resolve) => setTimeout(resolve, 450));
     return searchLiveDatabaseResponse(trimmed, destinations);
+  },
+
+  /**
+   * Gửi tin nhắn và trả về cả nội dung văn bản ngắn gọn lẫn danh sách Tour Cards tương tác
+   */
+  async sendMessageWithCards(
+    message: string,
+    threadId: string = 'travel_session_default',
+    history: ChatMessage[] = []
+  ): Promise<{ text: string; destinations: Destination[] }> {
+    const trimmed = message.trim();
+    const destinations = await getLiveDestinations();
+    const replyText = await this.sendMessage(trimmed, threadId, history);
+    const matchedDestinations = extractRelevantDestinations(trimmed, replyText, destinations);
+
+    // Nếu đã có thẻ Tour Card hiển thị bên dưới mà câu trả lời chữ quá dài (> 220 ký tự), rút gọn lại thành câu dẫn ngắn gọn
+    let conciseText = replyText;
+    if (matchedDestinations.length > 0 && replyText.length > 220) {
+      if (matchedDestinations.length === 1) {
+        conciseText = `🌟 Mình gợi ý tuyến **${matchedDestinations[0].name}** phù hợp với yêu cầu của bạn. Bạn bấm **Xem chi tiết** hoặc **Đặt ngay** ở thẻ bên dưới nhé:`;
+      } else {
+        conciseText = `✈️ Dưới đây là **${matchedDestinations.length} tuyến tour** phù hợp nhất với yêu cầu của bạn. Bạn có thể bấm **Xem chi tiết** hoặc **Đặt ngay** trên từng thẻ tour nhé:`;
+      }
+    }
+
+    return {
+      text: conciseText,
+      destinations: matchedDestinations,
+    };
   },
 };

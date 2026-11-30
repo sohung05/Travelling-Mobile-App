@@ -24,21 +24,45 @@ export const toNumber = (value: unknown, fallback = 0): number => {
   return fallback;
 };
 
+const LEGACY_USD_TO_VND_MAP: Record<number, number> = {
+  699: 3990000,
+  799: 4990000,
+  899: 14990000,
+  1299: 32990000,
+  1399: 34990000,
+  1599: 37990000,
+  1699: 38990000,
+  1799: 39990000,
+  1899: 45990000,
+  2199: 52990000,
+  2499: 59990000,
+};
+
+export const normalizeVndAmount = (rawAmount: unknown, fallback = 0): number => {
+  const parsed = toNumber(rawAmount, fallback);
+  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
+  if (parsed < 100000) {
+    const rounded = Math.round(parsed);
+    if (LEGACY_USD_TO_VND_MAP[rounded]) {
+      return LEGACY_USD_TO_VND_MAP[rounded];
+    }
+    return Math.round((parsed * 25000) / 10000) * 10000;
+  }
+  return parsed;
+};
+
 export const getDestinationPrice = (destination?: DestinationLike | null): number => {
-  return toNumber(destination?.price, 0);
+  return normalizeVndAmount(destination?.price, 0);
 };
 
 export const formatPriceAmount = (rawAmount: unknown): string => {
-  const amount = toNumber(rawAmount, NaN);
+  const amount = normalizeVndAmount(rawAmount, NaN);
   if (!Number.isFinite(amount)) return 'Liên hệ';
-  if (amount >= 100000) {
-    try {
-      return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))} ₫`;
-    } catch {
-      return `${Math.round(amount).toLocaleString('vi-VN')} ₫`;
-    }
+  try {
+    return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))} ₫`;
+  } catch {
+    return `${Math.round(amount).toLocaleString('vi-VN')} ₫`;
   }
-  return `$${amount.toLocaleString('en-US')}`;
 };
 
 export const formatDestinationPrice = (destination?: DestinationLike | null): string => {
