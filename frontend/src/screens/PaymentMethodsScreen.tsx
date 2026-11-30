@@ -19,11 +19,8 @@ import { COLORS, SIZES, FONTS, SHADOWS } from '../constants/theme';
 import { RootStackParamList } from '../types';
 import { paymentMethodService } from '../api';
 import { useAuth } from '../contexts/AuthContext';
-<<<<<<< HEAD
 import { formatPriceAmount } from '../utils/destination';
-=======
 import { useDarkMode } from '../contexts/DarkModeContext';
->>>>>>> fd6416ce4df0d450696c3f2d611a2ca3aa228ced
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RouteProps = RouteProp<RootStackParamList, 'PaymentMethods'>;
