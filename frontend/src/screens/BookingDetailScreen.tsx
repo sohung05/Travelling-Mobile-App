@@ -6,6 +6,7 @@ import {
   ScrollView,
   Image,
   Alert,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,7 +29,56 @@ const BookingDetailScreen = () => {
   const { colors } = useDarkMode();
   const { booking } = route.params;
 
+  const performCancelBooking = async () => {
+    try {
+      const success = await bookingService.cancelBooking(booking.id);
+      if (success) {
+        removeBooking(booking.id);
+        if (Platform.OS === 'web') {
+          window.alert('Đặt chỗ đã được hủy thành công.');
+          navigation.goBack();
+        } else {
+          Alert.alert(
+            'Thành công',
+            'Đặt chỗ đã được hủy thành công.',
+            [{
+              text: 'OK',
+              onPress: () => navigation.goBack()
+            }]
+          );
+        }
+      } else {
+        if (Platform.OS === 'web') {
+          window.alert('Không thể hủy đặt chỗ. Vui lòng thử lại sau.');
+        } else {
+          Alert.alert('Lỗi', 'Không thể hủy đặt chỗ. Vui lòng thử lại sau.', [{ text: 'OK' }]);
+        }
+      }
+    } catch (error) {
+      console.error('Error cancelling booking:', error);
+      if (Platform.OS === 'web') {
+        window.alert('Không thể hủy đặt chỗ. Vui lòng thử lại sau.');
+      } else {
+        Alert.alert(
+          'Lỗi',
+          'Không thể hủy đặt chỗ. Vui lòng thử lại sau.',
+          [{ text: 'OK' }]
+        );
+      }
+    }
+  };
+
   const handleCancelBooking = async () => {
+    if (Platform.OS === 'web') {
+      const confirmed = window.confirm(
+        'Bạn có chắc chắn muốn hủy đặt chỗ này? Hành động này không thể hoàn tác.'
+      );
+      if (confirmed) {
+        await performCancelBooking();
+      }
+      return;
+    }
+
     Alert.alert(
       'Hủy đặt chỗ',
       'Bạn có chắc chắn muốn hủy đặt chỗ này? Hành động này không thể hoàn tác.',
@@ -37,28 +87,7 @@ const BookingDetailScreen = () => {
         { 
           text: 'Hủy đặt chỗ', 
           style: 'destructive',
-          onPress: async () => {
-            try {
-              await bookingService.cancelBooking(booking.id);
-              // Xóa booking khỏi context
-              removeBooking(booking.id);
-              Alert.alert(
-                'Thành công',
-                'Đặt chỗ đã được hủy thành công.',
-                [{ 
-                  text: 'OK',
-                  onPress: () => navigation.goBack()
-                }]
-              );
-            } catch (error) {
-              console.error('Error cancelling booking:', error);
-              Alert.alert(
-                'Lỗi',
-                'Không thể hủy đặt chỗ. Vui lòng thử lại sau.',
-                [{ text: 'OK' }]
-              );
-            }
-          }
+          onPress: performCancelBooking
         },
       ]
     );

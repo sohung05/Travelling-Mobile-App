@@ -15,3 +15,8 @@ web-build/
 # System
 .DS_Store
 Thumbs.db
+
+# Environment variables (chứa API Key bảo mật)
+.env
+.env.*
+!.env.example
