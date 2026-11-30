@@ -14,6 +14,7 @@ spring:
       # Thay thế <username>, <password>, <cluster>, và <database> bằng thông tin của bạn
       # Lưu ý: Nếu password có ký tự đặc biệt, cần URL-encode (ví dụ: @ -> %40, # -> %23, / -> %2F)
       uri: mongodb+srv://travelling_app:anh23652611@cluster0.g8faeoa.mongodb.net/travelling_db?retryWrites=true&w=majority&appName=Cluster0
+      auto-index-creation: false
       
     redis:
       host: localhost
@@ -24,6 +25,23 @@ spring:
           max-active: 8
           max-idle: 8
           min-idle: 0
+
+  mail:
+    host: ${SPRING_MAIL_HOST:smtp.gmail.com}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:${MAIL_USERNAME:dvananh957@gmail.com}}
+    password: ${SPRING_MAIL_PASSWORD:${MAIL_PASSWORD:aoeevkjugbxjhdir}}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
       
   cache:
     type: redis

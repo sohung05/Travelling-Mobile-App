@@ -2,9 +2,12 @@ package fit.se.travelling_app_be.controller;
 
 import fit.se.travelling_app_be.dto.request.LoginRequest;
 import fit.se.travelling_app_be.dto.request.RegisterRequest;
+import fit.se.travelling_app_be.dto.request.SendOtpRequest;
+import fit.se.travelling_app_be.dto.request.VerifyOtpRequest;
 import fit.se.travelling_app_be.dto.response.ApiResponse;
 import fit.se.travelling_app_be.dto.response.AuthResponse;
 import fit.se.travelling_app_be.entity.User;
+import fit.se.travelling_app_be.service.OtpService;
 import fit.se.travelling_app_be.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,13 +24,55 @@ public class AuthController {
     
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
+    private final OtpService otpService;
     
+    @PostMapping("/send-otp")
+    public ResponseEntity<ApiResponse<String>> sendOtp(@Valid @RequestBody SendOtpRequest request) {
+        String email = request.getEmail() == null ? "" : request.getEmail().trim().toLowerCase();
+        if (userService.existsByEmail(email)) {
+            return ResponseEntity.badRequest()
+                .body(ApiResponse.error("Email đã được đăng ký trong hệ thống. Vui lòng sử dụng email khác."));
+        }
+
+        try {
+            otpService.generateAndSendOtp(email);
+            return ResponseEntity.ok(ApiResponse.success("Mã OTP đã được gửi đến email " + email, email));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest()
+                .body(ApiResponse.error(ex.getMessage()));
+        }
+    }
+
+    @PostMapping("/verify-otp")
+    public ResponseEntity<ApiResponse<Boolean>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        try {
+            boolean valid = otpService.verifyOtp(request.getEmail(), request.getOtp());
+            return ResponseEntity.ok(ApiResponse.success("Xác thực OTP thành công", valid));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest()
+                .body(ApiResponse.error(ex.getMessage()));
+        }
+    }
+
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
         String email = request.getEmail() == null ? "" : request.getEmail().trim().toLowerCase();
         if (userService.existsByEmail(email)) {
             return ResponseEntity.badRequest()
                 .body(ApiResponse.error("Email already exists"));
+        }
+
+        // Verify OTP if provided
+        if (request.getOtp() == null || request.getOtp().trim().isEmpty()) {
+            return ResponseEntity.badRequest()
+                .body(ApiResponse.error("Vui lòng nhập mã OTP xác thực được gửi đến email của bạn"));
+        }
+
+        try {
+            otpService.verifyOtp(email, request.getOtp());
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest()
+                .body(ApiResponse.error(ex.getMessage()));
         }
 
         User user = new User();
@@ -42,6 +87,9 @@ public class AuthController {
         user.setAvatar("https://i.pinimg.com/736x/af/80/37/af80374611f4673d1928a881727e13b0.jpg");
 
         User savedUser = userService.createUser(user);
+
+        // Clean up OTP
+        otpService.clearOtp(email);
 
         AuthResponse authResponse = new AuthResponse();
         authResponse.setToken("dummy-token"); // TODO: Implement JWT
