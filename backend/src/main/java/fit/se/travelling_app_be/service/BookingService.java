@@ -167,6 +167,11 @@ public class BookingService {
                     Object priceObj = doc.get("totalPrice");
                     if (priceObj instanceof Number) {
                         booking.setTotalPrice(java.math.BigDecimal.valueOf(((Number) priceObj).doubleValue()));
+                    } else {
+                        try {
+                            booking.setTotalPrice(new java.math.BigDecimal(priceObj.toString()));
+                        } catch (NumberFormatException ignored) {
+                        }
                     }
                 }
                 
@@ -366,10 +371,23 @@ public class BookingService {
     }
     
     public void cancelBooking(String id) {
-        Booking booking = bookingRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Booking not found"));
-        
-        booking.setStatus("CANCELLED");
-        bookingRepository.save(booking);
+        try {
+            org.bson.types.ObjectId bookingObjectId = new org.bson.types.ObjectId(id);
+            org.bson.Document updateDoc = new org.bson.Document("$set",
+                new org.bson.Document("status", "CANCELLED")
+                    .append("updatedAt", new java.util.Date()));
+            com.mongodb.client.result.UpdateResult result = mongoTemplate.getCollection("bookings").updateOne(
+                new org.bson.Document("_id", bookingObjectId),
+                updateDoc
+            );
+            if (result.getMatchedCount() == 0) {
+                throw new RuntimeException("Booking not found");
+            }
+        } catch (IllegalArgumentException e) {
+            Booking booking = bookingRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Booking not found"));
+            booking.setStatus("CANCELLED");
+            bookingRepository.save(booking);
+        }
     }
 }

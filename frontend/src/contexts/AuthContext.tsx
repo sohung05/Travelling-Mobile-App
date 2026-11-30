@@ -327,14 +327,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const removeBooking = (bookingId: string) => {
-    setUserBookings(prev => prev.filter(booking => booking.id !== bookingId));
-    
-    // Also update backend if user is logged in
-    if (user) {
-      bookingService.cancelBooking(bookingId).catch(error => {
-        console.error('Failed to cancel booking on backend:', error);
-      });
-    }
+    setUserBookings(prev =>
+      prev.map(booking =>
+        booking.id === bookingId ? { ...booking, status: 'cancelled' } : booking
+      )
+    );
   };
 
   const addFavorite = async (destination: Destination) => {
