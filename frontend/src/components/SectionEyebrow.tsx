@@ -16,7 +16,7 @@ interface SectionEyebrowProps {
 export const SectionEyebrow: React.FC<SectionEyebrowProps> = ({
   title,
   subtitle,
-  actionText = 'See all',
+  actionText = 'Tất cả',
   onActionPress,
   style,
   badge,
