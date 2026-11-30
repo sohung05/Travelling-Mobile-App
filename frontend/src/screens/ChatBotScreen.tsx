@@ -69,7 +69,7 @@ export const ChatBotScreen = () => {
     scrollToBottom();
 
     try {
-      const responseText = await chatbotService.sendMessage(content);
+      const responseText = await chatbotService.sendMessage(content, 'travel_session_default', messages);
       const botMessage: ChatMessage = {
         id: `msg_bot_${Date.now()}`,
         sender: 'assistant',
@@ -92,6 +92,14 @@ export const ChatBotScreen = () => {
   };
 
   const handleClearHistory = () => {
+    if (Platform.OS === 'web') {
+      const confirmed = window.confirm('Bạn có muốn xóa lịch sử cuộc trò chuyện này và bắt đầu lại?');
+      if (confirmed) {
+        setMessages(INITIAL_MESSAGES);
+      }
+      return;
+    }
+
     Alert.alert(
       'Làm mới đoạn chat',
       'Bạn có muốn xóa lịch sử cuộc trò chuyện này và bắt đầu lại?',
