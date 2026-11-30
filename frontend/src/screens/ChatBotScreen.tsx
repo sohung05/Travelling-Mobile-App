@@ -20,8 +20,10 @@ import { useNavigation } from '@react-navigation/native';
 
 import { COLORS, SIZES, FONTS, SHADOWS } from '../constants/theme';
 import { CHATBOT_ASSETS } from '../constants/images';
-import { ChatMessage } from '../types';
+import { ChatMessage, Destination } from '../types';
 import { chatbotService, TRAVEL_PROMPT_SUGGESTIONS } from '../api/chatbotService';
+import { formatPriceAmount, getDestinationPrice, getDestinationRating } from '../utils/destination';
+import { useWebMouseDrag } from '../utils/useWebMouseDrag';
 
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
@@ -33,9 +35,10 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 ];
 
 export const ChatBotScreen = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList>(null);
+  useWebMouseDrag();
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [inputText, setInputText] = useState('');
@@ -69,12 +72,14 @@ export const ChatBotScreen = () => {
     scrollToBottom();
 
     try {
-      const responseText = await chatbotService.sendMessage(content, 'travel_session_default', messages);
+      const { text: responseText, destinations: matchedTours } =
+        await chatbotService.sendMessageWithCards(content, 'travel_session_default', messages);
       const botMessage: ChatMessage = {
         id: `msg_bot_${Date.now()}`,
         sender: 'assistant',
         text: responseText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        destinations: matchedTours,
       };
       setMessages((prev) => [...prev, botMessage]);
     } catch (error) {
@@ -116,8 +121,109 @@ export const ChatBotScreen = () => {
     );
   };
 
+  const renderTourCard = (tour: Destination) => {
+    const rating = getDestinationRating(tour).toFixed(1);
+    const priceText = formatPriceAmount(getDestinationPrice(tour));
+    const locationTag = tour.location?.city || tour.country || 'Việt Nam';
+    const highlightText =
+      tour.highlights && tour.highlights.length > 0
+        ? tour.highlights.slice(0, 2).join(' • ')
+        : 'Khách sạn tiêu chuẩn • Bữa sáng • HDV';
+
+    return (
+      <View key={tour.id} style={styles.tourCard}>
+        {/* Thanh tiêu đề trên cùng: Icon vị trí + Tên tour + Nhãn số sao */}
+        <View style={styles.tourCardTopBar}>
+          <View style={styles.tourCardLocationRow}>
+            <Ionicons name="location-outline" size={15} color="#2563EB" />
+            <Text style={styles.tourCardTopTitle} numberOfLines={1}>
+              {tour.name}
+            </Text>
+          </View>
+          <View style={styles.tourCardRatingBadge}>
+            <Ionicons name="star" size={11} color="#D97706" />
+            <Text style={styles.tourCardRatingText} numberOfLines={1}>
+              {rating} sao • {locationTag}
+            </Text>
+          </View>
+        </View>
+
+        {/* Phần thân thẻ: Ảnh bên trái + Thông tin & Giá bên phải */}
+        <View style={styles.tourCardBody}>
+          <Image
+            source={{
+              uri:
+                tour.imageUrl ||
+                tour.images?.[0] ||
+                'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600',
+            }}
+            style={styles.tourCardImage}
+            resizeMode="cover"
+          />
+
+          <View style={styles.tourCardInfo}>
+            <Text style={styles.tourCardPackageTitle} numberOfLines={1}>
+              Gói Tiêu chuẩn • {tour.category || 'Trọn gói'}
+            </Text>
+
+            <View style={styles.tourCardSpecsRow}>
+              <View style={styles.tourCardSpecItem}>
+                <Ionicons name="time-outline" size={13} color="#64748B" />
+                <Text style={styles.tourCardSpecText}>{tour.duration || '4 days'}</Text>
+              </View>
+              <View style={styles.tourCardSpecItem}>
+                <Ionicons name="people-outline" size={13} color="#64748B" />
+                <Text style={styles.tourCardSpecText}>Tối đa 8 người</Text>
+              </View>
+            </View>
+
+            <View style={styles.tourCardSpecItem}>
+              <Ionicons name="bed-outline" size={13} color="#64748B" />
+              <Text style={styles.tourCardSpecText} numberOfLines={1}>
+                {highlightText}
+              </Text>
+            </View>
+
+            <View style={styles.tourCardPriceRow}>
+              <View style={styles.tourCardPricePill}>
+                <Text style={styles.tourCardPriceText}>{priceText}</Text>
+                <Text style={styles.tourCardPriceUnit}> /người</Text>
+              </View>
+
+              <View style={styles.tourCardAvailBadge}>
+                <Text style={styles.tourCardAvailText}>Còn chỗ</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* 2 Nút hành động: Xem chi tiết (sang Ảnh 2) & Đặt ngay (sang Ảnh 3) */}
+        <View style={styles.tourCardActionsRow}>
+          <TouchableOpacity
+            style={styles.tourCardDetailButton}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('DestinationDetail', { destination: tour })}
+          >
+            <Text style={styles.tourCardDetailButtonText}>Xem chi tiết</Text>
+            <Ionicons name="open-outline" size={15} color="#0F172A" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.tourCardBookButton}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('TourServices', { destination: tour })}
+          >
+            <Ionicons name="calendar-outline" size={15} color="#FFFFFF" />
+            <Text style={styles.tourCardBookButtonText}>Đặt ngay</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  };
+
   const renderMessageItem = ({ item }: { item: ChatMessage }) => {
     const isUser = item.sender === 'user';
+    const hasTours = !isUser && item.destinations && item.destinations.length > 0;
 
     return (
       <View
@@ -136,29 +242,37 @@ export const ChatBotScreen = () => {
           </View>
         )}
 
-        <View
-          style={[
-            styles.messageBubble,
-            isUser ? styles.userBubble : styles.assistantBubble,
-          ]}
-        >
-          <Text
+        <View style={styles.messageColumnWrapper}>
+          <View
             style={[
-              styles.messageText,
-              isUser ? styles.userMessageText : styles.assistantMessageText,
+              styles.messageBubble,
+              isUser ? styles.userBubble : styles.assistantBubble,
             ]}
           >
-            {item.text}
-          </Text>
+            <Text
+              style={[
+                styles.messageText,
+                isUser ? styles.userMessageText : styles.assistantMessageText,
+              ]}
+            >
+              {item.text}
+            </Text>
 
-          <Text
-            style={[
-              styles.timestampText,
-              isUser ? styles.userTimestamp : styles.assistantTimestamp,
-            ]}
-          >
-            {item.timestamp}
-          </Text>
+            <Text
+              style={[
+                styles.timestampText,
+                isUser ? styles.userTimestamp : styles.assistantTimestamp,
+              ]}
+            >
+              {item.timestamp}
+            </Text>
+          </View>
+
+          {hasTours && (
+            <View style={styles.tourCardsContainer}>
+              {item.destinations!.map((tour) => renderTourCard(tour))}
+            </View>
+          )}
         </View>
       </View>
     );
@@ -433,11 +547,193 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  messageColumnWrapper: {
+    maxWidth: '86%',
+    flexShrink: 1,
+  },
   messageBubble: {
-    maxWidth: '82%',
     borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  tourCardsContainer: {
+    marginTop: 10,
+    gap: 10,
+  },
+  tourCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#3B82F6',
+    overflow: 'hidden',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#1E3A8A',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 6,
+      },
+      android: {
+        elevation: 3,
+      },
+    }),
+  },
+  tourCardTopBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    gap: 8,
+  },
+  tourCardLocationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 4,
+  },
+  tourCardTopTitle: {
+    ...FONTS.bold,
+    fontSize: 13,
+    color: '#0F172A',
+    flex: 1,
+  },
+  tourCardRatingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    gap: 4,
+    maxWidth: 140,
+  },
+  tourCardRatingText: {
+    ...FONTS.bold,
+    fontSize: 11,
+    color: '#B45309',
+  },
+  tourCardBody: {
+    flexDirection: 'row',
+    padding: 12,
+    gap: 12,
+    alignItems: 'center',
+  },
+  tourCardImage: {
+    width: 92,
+    height: 92,
+    borderRadius: 10,
+    backgroundColor: '#E2E8F0',
+  },
+  tourCardInfo: {
+    flex: 1,
+    justifyContent: 'space-between',
+    gap: 4,
+  },
+  tourCardPackageTitle: {
+    ...FONTS.bold,
+    fontSize: 14,
+    color: '#1D4ED8',
+  },
+  tourCardSpecsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  tourCardSpecItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  tourCardSpecText: {
+    ...FONTS.regular,
+    fontSize: 12,
+    color: '#475569',
+    flexShrink: 1,
+  },
+  tourCardPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    marginTop: 4,
+    gap: 6,
+  },
+  tourCardPricePill: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    backgroundColor: '#FFF1F2',
+    borderWidth: 1,
+    borderColor: '#FECDD3',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  tourCardPriceText: {
+    ...FONTS.bold,
+    fontSize: 13,
+    color: '#BE123C',
+  },
+  tourCardPriceUnit: {
+    ...FONTS.regular,
+    fontSize: 11,
+    color: '#9F1239',
+  },
+  tourCardAvailBadge: {
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  tourCardAvailText: {
+    ...FONTS.bold,
+    fontSize: 11,
+    color: '#047857',
+  },
+  tourCardActionsRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    paddingTop: 2,
+    gap: 10,
+  },
+  tourCardDetailButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 8,
+    paddingVertical: 9,
+    gap: 6,
+  },
+  tourCardDetailButtonText: {
+    ...FONTS.bold,
+    fontSize: 13,
+    color: '#0F172A',
+  },
+  tourCardBookButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1D4ED8',
+    borderRadius: 8,
+    paddingVertical: 9,
+    gap: 6,
+  },
+  tourCardBookButtonText: {
+    ...FONTS.bold,
+    fontSize: 13,
+    color: '#FFFFFF',
   },
   userBubble: {
     backgroundColor: '#0D9488',

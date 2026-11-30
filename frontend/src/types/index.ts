@@ -127,6 +127,7 @@ export interface ChatMessage {
   sender: 'user' | 'assistant';
   timestamp: string;
   suggestedTours?: string[];
+  destinations?: Destination[];
 }
 
 export interface MainTabParamList {
