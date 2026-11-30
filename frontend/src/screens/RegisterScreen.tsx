@@ -26,7 +26,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 const RegisterScreen = () => {
   const { colors } = useDarkMode();
   const navigation = useNavigation<NavigationProp>();
-  const { register } = useAuth();
+  const { register, sendOtp } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -57,8 +57,14 @@ const RegisterScreen = () => {
     if (!name) nextErrors.name = 'Vui lòng nhập họ và tên';
     else if (name.length < 2) nextErrors.name = 'Họ và tên phải có ít nhất 2 ký tự';
 
-    if (!email) nextErrors.email = 'Vui lòng nhập email';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = 'Email không đúng định dạng';
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!email) {
+      nextErrors.email = 'Vui lòng nhập email';
+    } else if (!emailRegex.test(email) || /[!#$%^&*()=+{}\[\]:;"'<>,?\/|\\]/.test(email.split('@')[0])) {
+      nextErrors.email = 'Email không hợp lệ (không chứa ký tự đặc biệt như !)';
+    } else if (email.toLowerCase().endsWith('@gmail.com') && !/^[a-zA-Z0-9.]+@gmail\.com$/.test(email.toLowerCase())) {
+      nextErrors.email = 'Địa chỉ Gmail chỉ được chứa chữ cái, số và dấu chấm (không chứa ! hoặc ký tự lạ)';
+    }
 
     const normalizedPhone = phone.replace(/\s/g, '');
     if (!phone) nextErrors.phone = 'Vui lòng nhập số điện thoại';
@@ -77,26 +83,29 @@ const RegisterScreen = () => {
 
     setLoading(true);
     try {
-      const success = await register({
-        name,
-        email,
-        phone: normalizedPhone,
-        password,
+      await sendOtp(email);
+      navigation.navigate('OtpVerification', {
+        registrationData: {
+          name,
+          email,
+          phone: normalizedPhone,
+          password,
+        },
       });
-
-      if (success) {
-        navigation.replace('Login');
-      } else {
-        setErrors({ general: 'Đăng ký thất bại. Vui lòng kiểm tra lại thông tin và thử lại.' });
-      }
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Đăng ký thất bại. Vui lòng thử lại.';
+      const message = error instanceof Error ? error.message : 'Không thể gửi mã OTP. Vui lòng thử lại.';
       const lower = message.toLowerCase();
-      if (lower.includes('email')) setErrors({ email: message });
-      else if (lower.includes('phone') || lower.includes('số điện thoại')) setErrors({ phone: message });
-      else if (lower.includes('password') || lower.includes('mật khẩu')) setErrors({ password: message });
-      else if (lower.includes('full name') || lower.includes('họ và tên')) setErrors({ name: message });
-      else setErrors({ general: message });
+      if (lower.includes('email') || lower.includes('đã được đăng ký') || lower.includes('already exists')) {
+        setErrors({ email: message });
+      } else if (lower.includes('phone') || lower.includes('số điện thoại')) {
+        setErrors({ phone: message });
+      } else if (lower.includes('password') || lower.includes('mật khẩu')) {
+        setErrors({ password: message });
+      } else if (lower.includes('full name') || lower.includes('họ và tên')) {
+        setErrors({ name: message });
+      } else {
+        setErrors({ general: message });
+      }
     } finally {
       setLoading(false);
     }
