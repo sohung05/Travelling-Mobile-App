@@ -102,6 +102,17 @@ export interface RootStackParamList {
   Loading: undefined;
   Login: undefined;
   Register: undefined;
+  OtpVerification: {
+    registrationData: {
+      name: string;
+      email: string;
+      phone: string;
+      password: string;
+      dateOfBirth?: string;
+      gender?: string;
+      address?: string;
+    };
+  };
   RegisterSuccess: undefined;
   MainTabs: undefined;
   DestinationDetail: { destination: Destination };

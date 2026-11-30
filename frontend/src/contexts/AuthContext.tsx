@@ -10,7 +10,9 @@ interface AuthContextType {
   isGuest: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
-  register: (userData: Partial<User> & { password?: string; name?: string; phone?: string; dateOfBirth?: string; gender?: string; address?: string }) => Promise<boolean>;
+  register: (userData: Partial<User> & { password?: string; name?: string; phone?: string; dateOfBirth?: string; gender?: string; address?: string; otp?: string }) => Promise<boolean>;
+  sendOtp: (email: string) => Promise<any>;
+  verifyOtp: (email: string, otp: string) => Promise<any>;
   logout: () => Promise<void>;
   clearAsyncStorage: () => void;
   requireAuth: () => boolean;
@@ -195,7 +197,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const register = async (userData: Partial<User> & { password?: string; name?: string; phone?: string; dateOfBirth?: string; gender?: string; address?: string }): Promise<boolean> => {
+  const register = async (userData: Partial<User> & { password?: string; name?: string; phone?: string; dateOfBirth?: string; gender?: string; address?: string; otp?: string }): Promise<boolean> => {
     try {
       setIsLoading(true);
       await authService.register({
@@ -205,7 +207,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         phone: userData.phone,
         dateOfBirth: userData.dateOfBirth,
         gender: userData.gender,
-        address: userData.address
+        address: userData.address,
+        otp: userData.otp,
       });
       
       await logout();
@@ -216,6 +219,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const sendOtp = async (email: string) => {
+    return await authService.sendOtp(email);
+  };
+
+  const verifyOtp = async (email: string, otp: string) => {
+    return await authService.verifyOtp(email, otp);
   };
 
   const logout = async () => {
@@ -600,6 +611,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     isLoading,
     login,
     register,
+    sendOtp,
+    verifyOtp,
     logout,
     clearAsyncStorage,
     requireAuth,

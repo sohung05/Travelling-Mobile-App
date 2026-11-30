@@ -26,10 +26,10 @@ import { Platform } from 'react-native';
 // ============================================
 
 // IP local của máy tính (thay bằng IP của bạn)
-const LOCAL_IP = '172.16.0.166'; // ⚠️ THAY ĐỔI IP NÀY!
+const LOCAL_IP = ' 192.168.10.1'; // ⚠️ THAY ĐỔI IP NÀY!
 
 // URL backend production (nếu deploy cloud)
-const PRODUCTION_URL = 'https://172.16.0.166:8080/api'; // ⚠️ THAY ĐỔI URL NÀY!
+const PRODUCTION_URL = 'https:// 192.168.10.1:8080/api'; // ⚠️ THAY ĐỔI URL NÀY!
 
 const getBaseUrl = () => {
   if (__DEV__) {
@@ -59,6 +59,8 @@ export const API_CONFIG = {
     REGISTER: '/auth/register',
     LOGIN: '/auth/login',
     USER: '/auth/user',
+    SEND_OTP: '/auth/send-otp',
+    VERIFY_OTP: '/auth/verify-otp',
     FORGOT_PASSWORD: '/auth/forgot-password',
     RESET_PASSWORD: '/auth/reset-password',
     GOOGLE_LOGIN: '/auth/google',

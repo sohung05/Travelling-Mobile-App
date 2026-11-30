@@ -12,6 +12,7 @@ import java.time.LocalDate;
 public class RegisterRequest {
     @NotBlank(message = "Email is required")
     @Email(message = "Invalid email format")
+    @Pattern(regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$", message = "Email chứa ký tự không hợp lệ")
     private String email;
 
     @NotBlank(message = "Password is required")
@@ -28,4 +29,5 @@ public class RegisterRequest {
     private LocalDate dateOfBirth;
     private String gender;
     private String address;
+    private String otp;
 }

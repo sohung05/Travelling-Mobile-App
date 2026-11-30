@@ -16,6 +16,7 @@ export interface RegisterRequest {
   dateOfBirth?: string;
   gender?: string;
   address?: string;
+  otp?: string;
 }
 
 export interface AuthResponse {
@@ -115,6 +116,14 @@ class AuthService {
     };
 
     return normalizedResponse;
+  }
+
+  async sendOtp(email: string): Promise<{ success: boolean; message: string }> {
+    return await HttpClient.post<any>(API_CONFIG.ENDPOINTS.SEND_OTP, { email });
+  }
+
+  async verifyOtp(email: string, otp: string): Promise<{ success: boolean; message: string }> {
+    return await HttpClient.post<any>(API_CONFIG.ENDPOINTS.VERIFY_OTP, { email, otp });
   }
 
   async logout(): Promise<void> {

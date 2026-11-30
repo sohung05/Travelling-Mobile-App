@@ -29,6 +29,9 @@ class AuthControllerTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private fit.se.travelling_app_be.service.OtpService otpService;
+
     @InjectMocks
     private AuthController authController;
 
@@ -61,5 +64,36 @@ class AuthControllerTest {
         assertEquals("Login successful", response.getBody().getMessage());
         assertEquals("USR001", response.getBody().getData().getUser().getId());
         assertEquals("Nguyễn Văn An", response.getBody().getData().getUser().getFullName());
+    }
+
+    @Test
+    void testSendOtp_Success() {
+        fit.se.travelling_app_be.dto.request.SendOtpRequest request = new fit.se.travelling_app_be.dto.request.SendOtpRequest();
+        request.setEmail("newuser@gmail.com");
+
+        when(userService.existsByEmail("newuser@gmail.com")).thenReturn(false);
+        when(otpService.generateAndSendOtp("newuser@gmail.com")).thenReturn("123456");
+
+        ResponseEntity<ApiResponse<String>> response = authController.sendOtp(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().isSuccess());
+        verify(otpService, times(1)).generateAndSendOtp("newuser@gmail.com");
+    }
+
+    @Test
+    void testSendOtp_EmailAlreadyExists() {
+        fit.se.travelling_app_be.dto.request.SendOtpRequest request = new fit.se.travelling_app_be.dto.request.SendOtpRequest();
+        request.setEmail("existing@gmail.com");
+
+        when(userService.existsByEmail("existing@gmail.com")).thenReturn(true);
+
+        ResponseEntity<ApiResponse<String>> response = authController.sendOtp(request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertFalse(response.getBody().isSuccess());
+        verify(otpService, never()).generateAndSendOtp(anyString());
     }
 }
