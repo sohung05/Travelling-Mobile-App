@@ -158,22 +158,6 @@ const LoginScreen = () => {
               </View>
             </View>
 
-            {/* Quick Admin Test Hint */}
-            <TouchableOpacity
-              style={styles.adminHintBox}
-              onPress={() => {
-                setEmail('admin');
-                setPassword('admin12345');
-              }}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="sparkles" size={15} color={COLORS.primary} />
-              <Text style={styles.adminHintText}>
-                Tài khoản thử nghiệm:{' '}
-                <Text style={styles.adminHintBold}>admin / admin12345</Text> (Chạm để điền)
-              </Text>
-            </TouchableOpacity>
-
             {/* Forgot Password */}
             <TouchableOpacity style={styles.forgotPassword}>
               <Text style={styles.forgotPasswordText}>Quên mật khẩu?</Text>
@@ -358,28 +342,6 @@ const styles = StyleSheet.create({
   forgotPasswordText: {
     ...FONTS.semiBold,
     fontSize: SIZES.body3,
-    color: COLORS.primary,
-  },
-  adminHintBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF7ED',
-    borderRadius: SIZES.radiusMd,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginBottom: SIZES.md,
-    borderWidth: 1,
-    borderColor: 'rgba(235, 94, 40, 0.25)',
-    gap: 8,
-  },
-  adminHintText: {
-    ...FONTS.regular,
-    fontSize: SIZES.body3,
-    color: COLORS.ink,
-    flex: 1,
-  },
-  adminHintBold: {
-    ...FONTS.bold,
     color: COLORS.primary,
   },
   loginButton: {
