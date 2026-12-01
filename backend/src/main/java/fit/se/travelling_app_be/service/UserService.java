@@ -135,7 +135,7 @@ public class UserService {
         userRepository.deleteById(id);
     }
     
-    @CacheEvict(value = "users", key = "#id")
+    @CacheEvict(value = "users", allEntries = true)
     public User changePassword(String id, String newPassword) {
         User user = userRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("User not found"));

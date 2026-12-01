@@ -9,6 +9,8 @@ import {
   Alert,
   TextInput,
   Modal,
+  Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +22,6 @@ import { RootStackParamList } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { biometricService } from '../services/biometricService';
 import { authService } from '../api/authService';
-import { userService } from '../api/userService';
 import { useDarkMode } from '../contexts/DarkModeContext';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -32,13 +33,24 @@ const SecurityScreen = () => {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [showPasswordSuccessModal, setShowPasswordSuccessModal] = useState(false);
+  const [showSuccessBanner, setShowSuccessBanner] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const showAlert = (title: string, message: string) => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.alert(`${title}: ${message}`);
+    } else {
+      Alert.alert(title, message, [{ text: 'OK' }]);
+    }
+  };
 
   useEffect(() => {
     loadBiometricPreference();
@@ -48,6 +60,14 @@ const SecurityScreen = () => {
     console.log('🔍 SecurityScreen - Biometric type:', biometricType);
   }, [isBiometricAvailable, biometricType]);
 
+  useEffect(() => {
+    if (!showSuccessBanner) return;
+    const timer = setTimeout(() => {
+      setShowSuccessBanner(false);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [showSuccessBanner]);
+
   const loadBiometricPreference = async () => {
     try {
       const enabled = await biometricService.getBiometricPreference();
@@ -55,6 +75,16 @@ const SecurityScreen = () => {
     } catch (error) {
       console.error('Error loading biometric preference:', error);
     }
+  };
+
+  const resetChangePasswordForm = () => {
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordError('');
+    setShowCurrentPassword(false);
+    setShowNewPassword(false);
+    setShowConfirmPassword(false);
   };
 
   const handleBiometricToggle = async (value: boolean) => {
@@ -73,15 +103,14 @@ const SecurityScreen = () => {
           }
           setBiometricEnabled(true);
         } else {
-          Alert.alert(
+          showAlert(
             'Thất bại',
-            result.error || 'Không thể kích hoạt sinh trắc học',
-            [{ text: 'OK' }]
+            result.error || 'Không thể kích hoạt sinh trắc học'
           );
         }
       } catch (error) {
         console.error('Error enabling biometric:', error);
-        Alert.alert('Lỗi', 'Không thể kích hoạt sinh trắc học');
+        showAlert('Lỗi', 'Không thể kích hoạt sinh trắc học');
       } finally {
         setLoading(false);
       }
@@ -94,76 +123,62 @@ const SecurityScreen = () => {
   };
 
   const handleChangePassword = () => {
+    resetChangePasswordForm();
     setShowChangePasswordModal(true);
   };
 
   const handleChangePasswordSubmit = async () => {
+    setPasswordError('');
+
     // Validation
     if (!currentPassword.trim()) {
-      Alert.alert('Lỗi', 'Vui lòng nhập mật khẩu hiện tại');
+      setPasswordError('Vui lòng nhập mật khẩu hiện tại');
       return;
     }
 
     if (!newPassword.trim()) {
-      Alert.alert('Lỗi', 'Vui lòng nhập mật khẩu mới');
+      setPasswordError('Vui lòng nhập mật khẩu mới');
       return;
     }
 
     if (newPassword.length < 6) {
-      Alert.alert('Lỗi', 'Mật khẩu mới phải có ít nhất 6 ký tự');
+      setPasswordError('Mật khẩu mới phải có ít nhất 6 ký tự');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      Alert.alert('Lỗi', 'Mật khẩu xác nhận không khớp');
+      setPasswordError('Mật khẩu xác nhận không khớp');
       return;
     }
 
     if (currentPassword === newPassword) {
-      Alert.alert('Lỗi', 'Mật khẩu mới phải khác mật khẩu hiện tại');
+      setPasswordError('Mật khẩu mới phải khác mật khẩu hiện tại');
+      return;
+    }
+
+    if (!user?.id) {
+      setPasswordError('Không xác định được tài khoản');
       return;
     }
 
     setPasswordLoading(true);
     try {
-      // Try to login with current password to verify it's correct
-      try {
-        await authService.login({
-          email: user?.email || '',
-          password: currentPassword
-        });
-      } catch (loginError) {
-        Alert.alert('Lỗi', 'Mật khẩu hiện tại không đúng');
-        setPasswordLoading(false);
-        return;
-      }
-
-      // Change password using existing update endpoint
-      await userService.updateUser(user?.id || '', { 
-        password: newPassword 
-      } as any);
-      
-      Alert.alert(
-        'Thành công',
-        'Mật khẩu đã được thay đổi thành công',
-        [
-                 {
-                   text: 'OK',
-                   onPress: () => {
-                     setShowChangePasswordModal(false);
-                     setCurrentPassword('');
-                     setNewPassword('');
-                     setConfirmPassword('');
-                     setShowCurrentPassword(false);
-                     setShowNewPassword(false);
-                     setShowConfirmPassword(false);
-                   }
-                 }
-        ]
+      await authService.changePassword(
+        user.id,
+        currentPassword,
+        newPassword
       );
+
+      resetChangePasswordForm();
+      setShowChangePasswordModal(false);
+      setShowPasswordSuccessModal(true);
+      setShowSuccessBanner(true);
     } catch (error) {
       console.error('Error changing password:', error);
-      Alert.alert('Lỗi', 'Không thể thay đổi mật khẩu. Vui lòng thử lại.');
+      const message = error instanceof Error
+        ? error.message
+        : 'Không thể thay đổi mật khẩu. Vui lòng thử lại.';
+      setPasswordError(message);
     } finally {
       setPasswordLoading(false);
     }
@@ -171,27 +186,20 @@ const SecurityScreen = () => {
 
   const handleCancelChangePassword = () => {
     setShowChangePasswordModal(false);
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    setShowCurrentPassword(false);
-    setShowNewPassword(false);
-    setShowConfirmPassword(false);
+    resetChangePasswordForm();
   };
 
   const handleTwoFactorAuth = () => {
-    Alert.alert(
+    showAlert(
       'Xác thực 2 bước',
-      'Tính năng xác thực 2 bước sẽ được phát triển trong phiên bản tiếp theo.',
-      [{ text: 'OK' }]
+      'Tính năng xác thực 2 bước sẽ được phát triển trong phiên bản tiếp theo.'
     );
   };
 
   const handleLoginHistory = () => {
-    Alert.alert(
+    showAlert(
       'Lịch sử đăng nhập',
-      'Tính năng xem lịch sử đăng nhập sẽ được phát triển trong phiên bản tiếp theo.',
-      [{ text: 'OK' }]
+      'Tính năng xem lịch sử đăng nhập sẽ được phát triển trong phiên bản tiếp theo.'
     );
   };
 
@@ -209,6 +217,21 @@ const SecurityScreen = () => {
         <Text style={styles.title}>Bảo mật</Text>
         <View style={styles.placeholder} />
       </View>
+
+      {showSuccessBanner && (
+        <View style={styles.successBanner}>
+          <Ionicons name="checkmark-circle" size={20} color={COLORS.success} />
+          <Text style={styles.successBannerText}>
+            Mật khẩu đã được thay đổi thành công
+          </Text>
+          <TouchableOpacity
+            onPress={() => setShowSuccessBanner(false)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="close" size={18} color={COLORS.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      )}
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         {/* Security Settings */}
@@ -333,7 +356,10 @@ const SecurityScreen = () => {
                        <TextInput
                          style={styles.passwordInput}
                          value={currentPassword}
-                         onChangeText={setCurrentPassword}
+                         onChangeText={(text) => {
+                           setCurrentPassword(text);
+                           if (passwordError) setPasswordError('');
+                         }}
                          placeholder="Nhập mật khẩu hiện tại"
                          placeholderTextColor={COLORS.text}
                          secureTextEntry={!showCurrentPassword}
@@ -359,7 +385,10 @@ const SecurityScreen = () => {
                 <TextInput
                   style={styles.passwordInput}
                   value={newPassword}
-                  onChangeText={setNewPassword}
+                  onChangeText={(text) => {
+                    setNewPassword(text);
+                    if (passwordError) setPasswordError('');
+                  }}
                   placeholder="Nhập mật khẩu mới"
                   placeholderTextColor={COLORS.text}
                   secureTextEntry={!showNewPassword}
@@ -385,7 +414,10 @@ const SecurityScreen = () => {
                 <TextInput
                   style={styles.passwordInput}
                   value={confirmPassword}
-                  onChangeText={setConfirmPassword}
+                  onChangeText={(text) => {
+                    setConfirmPassword(text);
+                    if (passwordError) setPasswordError('');
+                  }}
                   placeholder="Nhập lại mật khẩu mới"
                   placeholderTextColor={COLORS.text}
                   secureTextEntry={!showConfirmPassword}
@@ -405,6 +437,13 @@ const SecurityScreen = () => {
               </View>
             </View>
 
+            {!!passwordError && (
+              <View style={styles.errorBox}>
+                <Ionicons name="alert-circle" size={18} color={COLORS.error} />
+                <Text style={styles.errorText}>{passwordError}</Text>
+              </View>
+            )}
+
             {/* <View style={styles.passwordRequirements}>
               <Text style={styles.requirementsTitle}>Yêu cầu mật khẩu:</Text>
               <Text style={styles.requirementItem}>• Ít nhất 6 ký tự</Text>
@@ -416,6 +455,7 @@ const SecurityScreen = () => {
                 style={styles.cancelButton}
                 onPress={handleCancelChangePassword}
                 activeOpacity={0.7}
+                disabled={passwordLoading}
               >
                 <Text style={styles.cancelButtonText}>Hủy</Text>
               </TouchableOpacity>
@@ -426,13 +466,46 @@ const SecurityScreen = () => {
                 activeOpacity={0.7}
                 disabled={passwordLoading}
               >
-                <Text style={styles.submitButtonText}>Thay đổi</Text>
+                {passwordLoading ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <Text style={styles.submitButtonText}>Thay đổi</Text>
+                )}
               </TouchableOpacity>
             </View>
             </ScrollView>
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
+
+      {/* Password Changed Success Notification Overlay */}
+      {showPasswordSuccessModal && (
+        <View style={styles.successOverlay}>
+          <TouchableOpacity
+            style={styles.successBackdrop}
+            activeOpacity={1}
+            onPress={() => setShowPasswordSuccessModal(false)}
+          />
+          <View style={[styles.successCard, { backgroundColor: colors.card }]}>
+            <View style={styles.successIconWrapper}>
+              <Ionicons name="checkmark-circle" size={52} color={COLORS.success} />
+            </View>
+            <Text style={[styles.successTitle, { color: colors.text }]}>
+              Thành công
+            </Text>
+            <Text style={[styles.successMessage, { color: colors.textSecondary }]}>
+              Mật khẩu đã được thay đổi thành công.
+            </Text>
+            <TouchableOpacity
+              style={styles.successButton}
+              onPress={() => setShowPasswordSuccessModal(false)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.successButtonText}>OK</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   );
 };
@@ -653,6 +726,98 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.lightGray,
   },
   submitButtonText: {
+    ...FONTS.semiBold,
+    fontSize: SIZES.body1,
+    color: COLORS.white,
+  },
+  successBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: SIZES.radius,
+    paddingHorizontal: SIZES.md,
+    paddingVertical: SIZES.sm + 2,
+    marginHorizontal: SIZES.md,
+    marginTop: SIZES.md,
+    gap: SIZES.sm,
+  },
+  successBannerText: {
+    ...FONTS.medium,
+    fontSize: SIZES.body2,
+    color: '#065F46',
+    flex: 1,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: SIZES.radiusSm,
+    paddingHorizontal: SIZES.sm + 4,
+    paddingVertical: SIZES.sm,
+    marginTop: SIZES.xs,
+    gap: SIZES.xs + 2,
+  },
+  errorText: {
+    ...FONTS.medium,
+    fontSize: SIZES.body2,
+    color: COLORS.error,
+    flex: 1,
+  },
+  successOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: SIZES.lg,
+    zIndex: 1000,
+    elevation: 20,
+  },
+  successBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  successCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: SIZES.radiusLg,
+    padding: SIZES.xl,
+    alignItems: 'center',
+    ...SHADOWS.heavy,
+  },
+  successIconWrapper: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SIZES.md,
+  },
+  successTitle: {
+    ...FONTS.bold,
+    fontSize: SIZES.h3,
+    textAlign: 'center',
+    marginBottom: SIZES.xs,
+  },
+  successMessage: {
+    ...FONTS.regular,
+    fontSize: SIZES.body1,
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: SIZES.lg,
+  },
+  successButton: {
+    width: '100%',
+    paddingVertical: SIZES.md,
+    borderRadius: SIZES.radius,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  successButtonText: {
     ...FONTS.semiBold,
     fontSize: SIZES.body1,
     color: COLORS.white,
