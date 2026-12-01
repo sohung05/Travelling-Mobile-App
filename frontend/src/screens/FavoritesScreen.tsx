@@ -20,12 +20,14 @@ import { SectionEyebrow, Button } from '../components';
 import { useAuth } from '../contexts/AuthContext';
 import { formatDestinationPrice } from '../utils/destination';
 import { useDarkMode } from '../contexts/DarkModeContext';
+import { useResponsive } from '../utils/useResponsive';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const FavoritesScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { colors } = useDarkMode();
+  const { gridItemWidth, isTablet, contentMaxWidth } = useResponsive();
   const { isGuest, userFavorites, removeFavorite, setPendingScreenAccess } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -91,9 +93,18 @@ const FavoritesScreen = () => {
             />
           </View>
         ) : (
-          <View style={styles.gridContainer}>
+          <View
+            style={[
+              styles.gridContainer,
+              isTablet && {
+                maxWidth: contentMaxWidth,
+                alignSelf: 'center',
+                width: '100%',
+              },
+            ]}
+          >
             {userFavorites.map((destination) => (
-              <View key={destination.id} style={styles.gridItem}>
+              <View key={destination.id} style={[styles.gridItem, { width: gridItemWidth }]}>
                 <TouchableOpacity
                   style={styles.card}
                   onPress={() =>

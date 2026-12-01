@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -25,6 +25,7 @@ import { FilterModal, FilterOptions, getCategoryGroup } from '../components/Filt
 import { useAuth } from '../contexts/AuthContext';
 import { formatDestinationPrice } from '../utils/destination';
 import { useDarkMode } from '../contexts/DarkModeContext';
+import { useResponsive } from '../utils/useResponsive';
 
 const { width } = Dimensions.get('window');
 
@@ -40,6 +41,7 @@ const HERO_BACKGROUND_IMAGES = [
 const HomeScreen = () => {
   const navigation = useNavigation<any>();
   const { colors } = useDarkMode();
+  const { gridItemWidth, isTablet, contentMaxWidth } = useResponsive();
   const {
     user,
     isGuest,
@@ -396,11 +398,20 @@ const HomeScreen = () => {
               actionText="Xóa bộ lọc"
               onActionPress={() => setSelectedCategory(null)}
             />
-            <View style={styles.gridContainer}>
+            <View
+              style={[
+                styles.gridContainer,
+                isTablet && {
+                  maxWidth: contentMaxWidth,
+                  alignSelf: 'center',
+                  width: '100%',
+                },
+              ]}
+            >
               {popularDestinations.map((destination) => {
                 const isFav = userFavorites.some(fav => fav.id === destination.id);
                 return (
-                  <View key={destination.id} style={styles.gridItem}>
+                  <View key={destination.id} style={[styles.gridItem, { width: gridItemWidth }]}>
                     <TouchableOpacity
                       style={styles.popularCard}
                       onPress={() =>

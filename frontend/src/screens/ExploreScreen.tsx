@@ -23,6 +23,7 @@ import { FilterOptions, getCategoryGroup } from '../components/FilterModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatDestinationPrice, getDestinationPrice, getDestinationReviewCount } from '../utils/destination';
+import { useResponsive } from '../utils/useResponsive';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
@@ -38,6 +39,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 const ExploreScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { colors } = useDarkMode();
+  const { isWide, listItemWidth, contentMaxWidth } = useResponsive();
   const route = useRoute<any>();
   const queryClient = useQueryClient();
   const { isGuest, userFavorites, addFavorite, removeFavorite } = useAuth();
@@ -417,11 +419,23 @@ const ExploreScreen = () => {
             </Text>
           </View>
         ) : (
-          <View style={styles.listContainer}>
+          <View
+            style={[
+              styles.listContainer,
+              isWide && {
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                maxWidth: contentMaxWidth,
+                alignSelf: 'center',
+                width: '100%',
+              },
+            ]}
+          >
             {filteredDestinations.map((destination) => (
               <TouchableOpacity
                 key={destination.id}
-                style={styles.listCard}
+                style={[styles.listCard, isWide && { width: listItemWidth }]}
                 onPress={() =>
                   navigation.navigate('DestinationDetail', { destination })
                 }

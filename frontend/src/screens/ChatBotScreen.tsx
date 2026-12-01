@@ -24,6 +24,7 @@ import { ChatMessage, Destination } from '../types';
 import { chatbotService, TRAVEL_PROMPT_SUGGESTIONS } from '../api/chatbotService';
 import { formatPriceAmount, getDestinationPrice, getDestinationRating } from '../utils/destination';
 import { useWebMouseDrag } from '../utils/useWebMouseDrag';
+import { TamaguiTourCard } from '../components/TamaguiTourCard';
 
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
@@ -121,105 +122,18 @@ export const ChatBotScreen = () => {
     );
   };
 
-  const renderTourCard = (tour: Destination) => {
-    const rating = getDestinationRating(tour).toFixed(1);
-    const priceText = formatPriceAmount(getDestinationPrice(tour));
-    const locationTag = tour.location?.city || tour.country || 'Việt Nam';
-    const highlightText =
-      tour.highlights && tour.highlights.length > 0
-        ? tour.highlights.slice(0, 2).join(' • ')
-        : 'Khách sạn tiêu chuẩn • Bữa sáng • HDV';
-
-    return (
-      <View key={tour.id} style={styles.tourCard}>
-        {/* Thanh tiêu đề trên cùng: Icon vị trí + Tên tour + Nhãn số sao */}
-        <View style={styles.tourCardTopBar}>
-          <View style={styles.tourCardLocationRow}>
-            <Ionicons name="location-outline" size={15} color="#2563EB" />
-            <Text style={styles.tourCardTopTitle} numberOfLines={1}>
-              {tour.name}
-            </Text>
-          </View>
-          <View style={styles.tourCardRatingBadge}>
-            <Ionicons name="star" size={11} color="#D97706" />
-            <Text style={styles.tourCardRatingText} numberOfLines={1}>
-              {rating} sao • {locationTag}
-            </Text>
-          </View>
-        </View>
-
-        {/* Phần thân thẻ: Ảnh bên trái + Thông tin & Giá bên phải */}
-        <View style={styles.tourCardBody}>
-          <Image
-            source={{
-              uri:
-                tour.imageUrl ||
-                tour.images?.[0] ||
-                'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600',
-            }}
-            style={styles.tourCardImage}
-            resizeMode="cover"
-          />
-
-          <View style={styles.tourCardInfo}>
-            <Text style={styles.tourCardPackageTitle} numberOfLines={1}>
-              Gói Tiêu chuẩn • {tour.category || 'Trọn gói'}
-            </Text>
-
-            <View style={styles.tourCardSpecsRow}>
-              <View style={styles.tourCardSpecItem}>
-                <Ionicons name="time-outline" size={13} color="#64748B" />
-                <Text style={styles.tourCardSpecText}>{tour.duration || '4 days'}</Text>
-              </View>
-              <View style={styles.tourCardSpecItem}>
-                <Ionicons name="people-outline" size={13} color="#64748B" />
-                <Text style={styles.tourCardSpecText}>Tối đa 8 người</Text>
-              </View>
-            </View>
-
-            <View style={styles.tourCardSpecItem}>
-              <Ionicons name="bed-outline" size={13} color="#64748B" />
-              <Text style={styles.tourCardSpecText} numberOfLines={1}>
-                {highlightText}
-              </Text>
-            </View>
-
-            <View style={styles.tourCardPriceRow}>
-              <View style={styles.tourCardPricePill}>
-                <Text style={styles.tourCardPriceText}>{priceText}</Text>
-                <Text style={styles.tourCardPriceUnit}> /người</Text>
-              </View>
-
-              <View style={styles.tourCardAvailBadge}>
-                <Text style={styles.tourCardAvailText}>Còn chỗ</Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* 2 Nút hành động: Xem chi tiết (sang Ảnh 2) & Đặt ngay (sang Ảnh 3) */}
-        <View style={styles.tourCardActionsRow}>
-          <TouchableOpacity
-            style={styles.tourCardDetailButton}
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate('DestinationDetail', { destination: tour })}
-          >
-            <Text style={styles.tourCardDetailButtonText}>Xem chi tiết</Text>
-            <Ionicons name="open-outline" size={15} color="#0F172A" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.tourCardBookButton}
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate('TourServices', { destination: tour })}
-          >
-            <Ionicons name="calendar-outline" size={15} color="#FFFFFF" />
-            <Text style={styles.tourCardBookButtonText}>Đặt ngay</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  };
+  const renderTourCard = (tour: Destination) => (
+    <TamaguiTourCard
+      key={tour.id}
+      tour={tour}
+      onViewDetail={(selectedTour) =>
+        navigation.navigate('DestinationDetail', { destination: selectedTour })
+      }
+      onBookNow={(selectedTour) =>
+        navigation.navigate('TourServices', { destination: selectedTour })
+      }
+    />
+  );
 
   const renderMessageItem = ({ item }: { item: ChatMessage }) => {
     const isUser = item.sender === 'user';

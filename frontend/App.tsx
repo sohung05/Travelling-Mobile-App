@@ -4,11 +4,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { TamaguiProvider } from 'tamagui';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { AuthProvider } from './src/contexts/AuthContext';
 import { DarkModeProvider, useDarkMode } from './src/contexts/DarkModeContext';
 import { queryClient, persister } from './src/api/cache/queryClient';
 import { store } from './src/store';
+import { tamaguiConfig } from './tamagui.config';
 import { useWebMouseDrag } from './src/utils/useWebMouseDrag';
 
 export default function App() {
@@ -37,11 +39,11 @@ function AppContent() {
   const { isDarkMode } = useDarkMode();
 
   return (
-    <>
+    <TamaguiProvider config={tamaguiConfig} defaultTheme={isDarkMode ? 'dark' : 'light'}>
       <AuthProvider>
         <AppNavigator />
       </AuthProvider>
       <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-    </>
+    </TamaguiProvider>
   );
 }
