@@ -4,6 +4,13 @@ import { authService, userService, bookingService, reviewService, notificationSe
 import { biometricService } from '../services/biometricService';
 import { Notification } from '../api/notificationService';
 import { queryClient } from '../api/cache/queryClient';
+import { store } from '../store';
+import {
+  setBookingsFromSync,
+  markBookingCancelledLocal,
+  clearBookingsState,
+} from '../store/slices/bookingsSlice';
+import { clearBookingDraft } from '../store/slices/bookingCartSlice';
 
 interface AuthContextType {
   user: User | null;
@@ -165,6 +172,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       console.log('📋 Bookings data:', JSON.stringify(bookings, null, 2));
       
       setUserBookings(bookings);
+      store.dispatch(setBookingsFromSync(bookings));
       setUserReviews(reviews);
       
       // Load notifications
@@ -244,9 +252,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setPendingScreen(null); // Clear pending screen on logout
     setPendingTourBooking(null); // Clear pending tour on logout
 
-    // Clear React Query cache
+    // Clear React Query cache & Redux Toolkit state khi đăng xuất
     try {
       queryClient.clear();
+      store.dispatch(clearBookingsState());
+      store.dispatch(clearBookingDraft());
     } catch (error) {
       console.error('Error clearing queryClient cache:', error);
     }
@@ -343,6 +353,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         booking.id === bookingId ? { ...booking, status: 'cancelled' } : booking
       )
     );
+    store.dispatch(markBookingCancelledLocal(bookingId));
   };
 
   const addFavorite = async (destination: Destination) => {
@@ -597,6 +608,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const bookings = await bookingService.getUserBookings(user.id);
         console.log('✅ Refreshed bookings:', bookings.length);
         setUserBookings(bookings);
+        store.dispatch(setBookingsFromSync(bookings));
       } catch (error) {
         console.error('Failed to refresh bookings:', error);
       }

@@ -7,10 +7,11 @@ export { notificationService } from './notificationService';
 export { paymentMethodService } from './paymentMethodService';
 export { API_CONFIG, HttpClient, ApiError } from './config';
 export * from './mockData';
-// React Query hooks for caching
+// React Query hooks for caching & optimistic updates
 export * from './cache/destinationHooks';
 export * from './cache/userHooks';
 export * from './cache/reviewHooks';
+export * from './cache/bookingHooks';
 export { chatbotService, TRAVEL_PROMPT_SUGGESTIONS } from './chatbotService';
 
 

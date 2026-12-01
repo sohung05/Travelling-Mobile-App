@@ -45,6 +45,22 @@
       "eas": {
         "projectId": "d17034d9-3405-486a-8a3c-22f02257f9e4"
       }
-    }
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Travelling App cần truy cập thư viện ảnh để bạn thay đổi ảnh đại diện.",
+          "cameraPermission": "Travelling App cần quyền Camera để chụp ảnh hồ sơ và chuyến đi."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Travelling App sử dụng Face ID / Vân tay để đăng nhập nhanh và bảo mật."
+        }
+      ]
+    ]
   }
 }

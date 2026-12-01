@@ -2,6 +2,7 @@ import { User } from '../types';
 import { HttpClient, API_CONFIG } from './config';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { mockAdminUser } from './mockData';
+import { tokenStorage } from '../utils/tokenStorage';
 
 export interface LoginRequest {
   email: string;
@@ -43,7 +44,7 @@ class AuthService {
         user: mockAdminUser,
         message: 'Đăng nhập Admin thành công',
       };
-      await AsyncStorage.setItem('auth_token', mockResponse.token);
+      await tokenStorage.save(mockResponse.token);
       await AsyncStorage.setItem('user_id', mockResponse.user.id);
       await AsyncStorage.setItem('user_data', JSON.stringify(mockResponse.user));
       return mockResponse;
@@ -74,9 +75,9 @@ class AuthService {
         user: normalizedUser,
       };
       
-      // Store token for future requests
+      // Store token securely (Expo SecureStore on iOS/Android, AsyncStorage fallback on Web)
       if (normalizedResponse.token) {
-        await AsyncStorage.setItem('auth_token', normalizedResponse.token);
+        await tokenStorage.save(normalizedResponse.token);
         await AsyncStorage.setItem('user_id', normalizedResponse.user.id);
         await AsyncStorage.setItem('user_data', JSON.stringify(normalizedResponse.user));
       }
@@ -128,12 +129,13 @@ class AuthService {
 
   async logout(): Promise<void> {
     try {
-      // Clear stored auth data
+      // Clear stored auth data (SecureStore + AsyncStorage)
+      await tokenStorage.remove();
       await AsyncStorage.multiRemove(['auth_token', 'user_id', 'user_data']);
     } catch (error) {
       console.error('Error removing auth items in logout:', error);
       // Fallback: remove one by one
-      try { await AsyncStorage.removeItem('auth_token'); } catch (_) {}
+      try { await tokenStorage.remove(); } catch (_) {}
       try { await AsyncStorage.removeItem('user_id'); } catch (_) {}
       try { await AsyncStorage.removeItem('user_data'); } catch (_) {}
     }
@@ -141,11 +143,12 @@ class AuthService {
 
   // Debug method to clear all stored data
   async clearAsyncStorage(): Promise<void> {
+    await tokenStorage.remove();
     await AsyncStorage.clear();
   }
 
   async getCurrentToken(): Promise<string | null> {
-    return await AsyncStorage.getItem('auth_token');
+    return await tokenStorage.get();
   }
 
   async getCurrentUserId(): Promise<string | null> {

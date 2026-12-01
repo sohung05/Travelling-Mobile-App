@@ -24,6 +24,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatDestinationPrice, getDestinationPrice, getDestinationReviewCount } from '../utils/destination';
 import { useDarkMode } from '../contexts/DarkModeContext';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import {
+  setExploreSearchQuery,
+  setExploreFilters,
+  resetExploreFilters,
+  selectExploreSearchQuery,
+  selectExploreFilters,
+} from '../store/slices/exploreFilterSlice';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -34,21 +42,21 @@ const ExploreScreen = () => {
   const queryClient = useQueryClient();
   const { isGuest, userFavorites, addFavorite, removeFavorite } = useAuth();
   
-  // Sử dụng React Query hook để lấy destinations với caching
+  // Server State (dữ liệu điểm đến từ MongoDB) -> TanStack Query
   const { data: allDestinations = [], isLoading: destinationsLoading, refetch: refetchDestinations } = useDestinations();
+
+  // Client State (từ khóa tìm kiếm & bộ lọc đa tiêu chí) -> Redux Toolkit
+  const dispatch = useAppDispatch();
+  const searchQuery = useAppSelector(selectExploreSearchQuery);
+  const currentFilters = useAppSelector(selectExploreFilters);
+  const setSearchQuery = (q: string) => dispatch(setExploreSearchQuery(q));
+  const setCurrentFilters = (f: FilterOptions) => dispatch(setExploreFilters(f));
   
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [filteredDestinations, setFilteredDestinations] = useState<Destination[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [currentFilters, setCurrentFilters] = useState<FilterOptions>({
-    priceRange: { min: 0, max: 70000000 },
-    locationScope: 'all',
-    ratingRange: { min: 0, max: 5 },
-    category: null,
-  });
 
 
   // Update destinations từ React Query cache
@@ -262,13 +270,7 @@ const ExploreScreen = () => {
 
 
   const clearAllFilters = () => {
-    setSearchQuery('');
-    setCurrentFilters({
-      priceRange: { min: 0, max: 70000000 },
-      locationScope: 'all',
-      ratingRange: { min: 0, max: 5 },
-      category: null,
-    });
+    dispatch(resetExploreFilters());
     const allResults = [...destinations].sort((a, b) => (b.rating || 0) - (a.rating || 0));
     setFilteredDestinations(allResults);
   };
