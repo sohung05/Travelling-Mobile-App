@@ -17,10 +17,12 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { COLORS, SIZES, FONTS, SHADOWS } from '../constants/theme';
 import { RootStackParamList, Booking } from '../types';
-import { bookingService, userService } from '../api';
+import { bookingService, userService, useCancelBookingOptimistic } from '../api';
 import { Loading, SectionEyebrow } from '../components';
 import { useAuth } from '../contexts/AuthContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
+import { useAppDispatch } from '../store/hooks';
+import { cancelBookingThunk } from '../store/slices/bookingsSlice';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -28,6 +30,8 @@ const BookingsScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { colors } = useDarkMode();
   const { user, isGuest, userBookings, setPendingScreenAccess, removeBooking, userReviews, refreshBookings } = useAuth();
+  const dispatch = useAppDispatch();
+  const cancelBookingMutation = useCancelBookingOptimistic(user?.id);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -257,27 +261,31 @@ const BookingsScreen = () => {
 
   const performCancelBooking = async (booking: Booking) => {
     try {
-      const success = await bookingService.cancelBooking(booking.id);
-      if (success) {
+      // Sử dụng TanStack Query Optimistic Update Mutation (cập nhật cache lạc quan, lỗi tự hoàn tác)
+      await cancelBookingMutation.mutateAsync(booking.id);
+      removeBooking(booking.id);
+      if (Platform.OS === 'web') {
+        window.alert('Đặt chỗ đã được hủy thành công.');
+      } else {
+        Alert.alert('Thành công', 'Đặt chỗ đã được hủy thành công.');
+      }
+    } catch (error) {
+      console.error('Error cancelling booking:', error);
+      // Fallback thử lại qua Redux Toolkit createAsyncThunk nếu cần
+      try {
+        await dispatch(cancelBookingThunk(booking.id)).unwrap();
         removeBooking(booking.id);
         if (Platform.OS === 'web') {
           window.alert('Đặt chỗ đã được hủy thành công.');
         } else {
           Alert.alert('Thành công', 'Đặt chỗ đã được hủy thành công.');
         }
-      } else {
+      } catch {
         if (Platform.OS === 'web') {
           window.alert('Không thể hủy đặt chỗ. Vui lòng thử lại sau.');
         } else {
           Alert.alert('Lỗi', 'Không thể hủy đặt chỗ. Vui lòng thử lại sau.');
         }
-      }
-    } catch (error) {
-      console.error('Error cancelling booking:', error);
-      if (Platform.OS === 'web') {
-        window.alert('Không thể hủy đặt chỗ. Vui lòng thử lại sau.');
-      } else {
-        Alert.alert('Lỗi', 'Không thể hủy đặt chỗ. Vui lòng thử lại sau.');
       }
     }
   };

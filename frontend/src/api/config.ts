@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { tokenStorage } from '../utils/tokenStorage';
 
 // API Configuration
 // ============================================
@@ -119,8 +120,8 @@ export class HttpClient {
       'Expires': '0',
     };
 
-    // Add Authorization header if token exists
-    const token = await AsyncStorage.getItem('auth_token');
+    // Add Authorization header if token exists (Expo SecureStore on mobile / AsyncStorage on web)
+    const token = await tokenStorage.get();
     if (token) {
       defaultHeaders['Authorization'] = `Bearer ${token}`;
     }

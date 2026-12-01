@@ -23,6 +23,21 @@ import { RootStackParamList, Destination } from '../types';
 import { Header, Button, SectionEyebrow } from '../components';
 import { useAuth } from '../contexts/AuthContext';
 import { formatDestinationPrice, formatPriceAmount, getDestinationPrice } from '../utils/destination';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import {
+  TOUR_SERVICE_CATALOG,
+  initBookingDraft,
+  toggleBookingService,
+  incrementParticipants,
+  decrementParticipants,
+  setBookingDates,
+  selectSelectedServices,
+  selectParticipants,
+  selectDepartureDate,
+  selectReturnDate,
+  selectBookingTotalPrice,
+  selectHasMainPackage,
+} from '../store/slices/bookingCartSlice';
 import { useDarkMode } from '../contexts/DarkModeContext';
 
 type RouteProps = RouteProp<RootStackParamList, 'TourServices'>;
@@ -80,117 +95,32 @@ const TourServicesScreen = () => {
     return days;
   };
 
-  const [selectedServices, setSelectedServices] = useState<string[]>([]);
-  const [totalPrice, setTotalPrice] = useState<number>(getDestinationPrice(destination));
-  const [departureDate, setDepartureDate] = useState<string>('');
-  const [returnDate, setReturnDate] = useState<string>(''); // Auto-calculated
-  const [participants, setParticipants] = useState<number>(1);
+  // Redux Toolkit Client State cho Giỏ dịch vụ đặt tour + Memoized createSelector
+  const dispatch = useAppDispatch();
+  const selectedServices = useAppSelector(selectSelectedServices);
+  const totalPrice = useAppSelector(selectBookingTotalPrice);
+  const departureDate = useAppSelector(selectDepartureDate);
+  const returnDate = useAppSelector(selectReturnDate);
+  const participants = useAppSelector(selectParticipants);
+  const hasMainPackage = useAppSelector(selectHasMainPackage);
+
   const [showDeparturePicker, setShowDeparturePicker] = useState(false);
   const [selectedDepartureDate, setSelectedDepartureDate] = useState<Date>(getTomorrow());
   const [calendarMonth, setCalendarMonth] = useState<Date>(getTomorrow());
 
-  const tourServices: TourService[] = [
-    {
-      id: '1',
-      name: 'Gói Cơ Bản',
-      description: 'Dịch vụ cơ bản cho chuyến đi',
-      price: 0,
-      duration: 'Bao gồm',
-      icon: 'checkmark-circle',
-      included: [
-        'Khách sạn 3 sao',
-        'Bữa sáng',
-        'Hướng dẫn viên',
-        'Xe đưa đón sân bay',
-      ],
-      optional: [],
-    },
-    {
-      id: '2',
-      name: 'Gói Nâng Cao',
-      description: 'Dịch vụ cao cấp với nhiều tiện ích',
-      price: 4990000,
-      duration: 'Phổ biến',
-      icon: 'star',
-      included: [
-        'Khách sạn 4 sao',
-        'Bữa sáng + tối',
-        'Hướng dẫn viên chuyên nghiệp',
-        'Xe đưa đón VIP',
-        'Bảo hiểm du lịch',
-      ],
-      optional: [],
-    },
-    {
-      id: '3',
-      name: 'Gói Luxury',
-      description: 'Trải nghiệm cao cấp nhất',
-      price: 12990000,
-      duration: '',
-      icon: 'diamond',
-      included: [
-        'Khách sạn 5 sao',
-        'Tất cả bữa ăn',
-        'Hướng dẫn viên riêng',
-        'Xe limousine',
-        'Bảo hiểm cao cấp',
-        'Spa & massage',
-      ],
-      optional: [],
-    },
-    {
-      id: '4',
-      name: 'Chụp ảnh kỷ niệm',
-      description: 'Dịch vụ chụp ảnh chuyên nghiệp',
-      price: 1290000,
-      duration: '+1.290.000 ₫',
-      icon: 'camera',
-      included: [
-        'Chụp ảnh chuyên nghiệp',
-        'Chỉnh sửa ảnh',
-        'Album kỹ thuật số',
-      ],
-      optional: [],
-    },
-  ];
+  const tourServices: TourService[] = TOUR_SERVICE_CATALOG;
 
+  // Khởi tạo nháp đặt tour trong Redux Store mỗi khi mở điểm đến mới
   useEffect(() => {
-    calculateTotalPrice();
-  }, [selectedServices, participants]);
+    dispatch(initBookingDraft(destination));
+  }, [destination.id, dispatch]);
 
   const formatAmount = (amount: number) => {
     return formatPriceAmount(amount);
   };
 
-  const calculateTotalPrice = () => {
-    let total = getDestinationPrice(destination) * participants;
-    selectedServices.forEach(serviceId => {
-      const service = tourServices.find(s => s.id === serviceId);
-      if (service) {
-        total += service.price * participants;
-      }
-    });
-    setTotalPrice(total);
-  };
-
   const toggleService = (serviceId: string) => {
-    setSelectedServices(prev => {
-      // Nếu là gói chính (1, 2, 3), chỉ cho chọn 1 gói
-      if (['1', '2', '3'].includes(serviceId)) {
-        if (prev.includes(serviceId)) {
-          return prev.filter(id => !['1', '2', '3'].includes(id));
-        } else {
-          return [...prev.filter(id => !['1', '2', '3'].includes(id)), serviceId];
-        }
-      } else {
-        // Nếu là dịch vụ bổ sung, cho chọn nhiều
-        if (prev.includes(serviceId)) {
-          return prev.filter(id => id !== serviceId);
-        } else {
-          return [...prev, serviceId];
-        }
-      }
-    });
+    dispatch(toggleBookingService(serviceId));
   };
 
   const handleContinue = () => {
@@ -205,8 +135,7 @@ const TourServicesScreen = () => {
       return;
     }
     
-    // Kiểm tra đã chọn ít nhất 1 gói chính
-    const hasMainPackage = selectedServices.some(id => ['1', '2', '3'].includes(id));
+    // Kiểm tra đã chọn ít nhất 1 gói chính (dùng memoized selector selectHasMainPackage)
     if (!hasMainPackage) {
       alert('Vui lòng chọn ít nhất 1 gói dịch vụ chính');
       return;
@@ -242,13 +171,15 @@ const TourServicesScreen = () => {
       nextDate.setHours(0, 0, 0, 0);
 
       setSelectedDepartureDate(nextDate);
-      setDepartureDate(nextDate.toLocaleDateString('vi-VN'));
+      const formattedDep = nextDate.toLocaleDateString('vi-VN');
 
       // Auto-calculate return date based on tour duration
       const durationDays = parseInt(destination.duration?.match(/\d+/)?.[0] || '7');
       const returnDateObj = new Date(nextDate);
       returnDateObj.setDate(returnDateObj.getDate() + durationDays);
-      setReturnDate(returnDateObj.toLocaleDateString('vi-VN'));
+      const formattedRet = returnDateObj.toLocaleDateString('vi-VN');
+
+      dispatch(setBookingDates({ departureDate: formattedDep, returnDate: formattedRet }));
     }
   };
 
@@ -264,12 +195,14 @@ const TourServicesScreen = () => {
     normalizedDate.setHours(0, 0, 0, 0);
 
     setSelectedDepartureDate(normalizedDate);
-    setDepartureDate(normalizedDate.toLocaleDateString('vi-VN'));
+    const formattedDep = normalizedDate.toLocaleDateString('vi-VN');
 
     const durationDays = parseInt(destination.duration?.match(/\d+/)?.[0] || '7');
     const returnDateObj = new Date(normalizedDate);
     returnDateObj.setDate(returnDateObj.getDate() + durationDays);
-    setReturnDate(returnDateObj.toLocaleDateString('vi-VN'));
+    const formattedRet = returnDateObj.toLocaleDateString('vi-VN');
+
+    dispatch(setBookingDates({ departureDate: formattedDep, returnDate: formattedRet }));
     setShowDeparturePicker(false);
   };
 
@@ -367,14 +300,14 @@ const TourServicesScreen = () => {
             <View style={styles.participantsContainer}>
               <TouchableOpacity
                 style={styles.participantButton}
-                onPress={() => setParticipants(Math.max(1, participants - 1))}
+                onPress={() => dispatch(decrementParticipants())}
               >
                 <Ionicons name="remove" size={16} color={COLORS.ink} />
               </TouchableOpacity>
               <Text style={styles.participantCount}>{participants}</Text>
               <TouchableOpacity
                 style={styles.participantButton}
-                onPress={() => setParticipants(Math.min(8, participants + 1))}
+                onPress={() => dispatch(incrementParticipants())}
               >
                 <Ionicons name="add" size={16} color={COLORS.ink} />
               </TouchableOpacity>
