@@ -5,11 +5,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  workflow_dispatch: # Cho phép bấm nút chạy thủ công trên tab Actions của GitHub
+  workflow_dispatch:
 
 jobs:
   # =========================================================================
-  # 1. BACKEND CI (Spring Boot 3 + Java 21) -> Tự động kiểm tra build trước khi Render deploy
+  # 1. BACKEND CI (Spring Boot 3 + Java 21)
   # =========================================================================
   backend-ci:
     name: Backend CI (Spring Boot Build)
@@ -32,12 +32,19 @@ jobs:
       - name: Build & Đóng gói Spring Boot WAR
         run: mvn clean package -DskipTests -B
 
-      - name: Kích hoạt Render Deploy Hook (nếu có cấu hình)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.RENDER_DEPLOY_HOOK_URL != ''
-        run: curl -fsSL "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+      - name: Kiểm tra trạng thái triển khai Render
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsSL "$RENDER_DEPLOY_HOOK_URL"
+          else
+            echo "Backend CI thành công! Render Auto-Deploy sẽ tự cập nhật từ nhánh main."
+          fi
 
   # =========================================================================
-  # 2. FRONTEND CI (React Native / Expo) -> Kiểm tra TypeScript & Metro Bundle
+  # 2. FRONTEND CI (React Native / Expo)
   # =========================================================================
   frontend-ci:
     name: Frontend CI (TypeScript & Expo Check)
@@ -67,7 +74,7 @@ jobs:
         run: npx expo export --platform web --output-dir dist-ci
 
   # =========================================================================
-  # 3. MOBILE CD (Expo EAS Build) -> Tự động build file .apk Android khi merge vào main
+  # 3. MOBILE CD (Expo EAS Build) -> Tự động build file .apk khi merge vào main
   # =========================================================================
   mobile-cd-eas:
     name: Mobile CD (EAS Android APK Build)
@@ -87,21 +94,21 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Cài đặt EAS CLI
+      - name: Cài đặt EAS CLI & Xác thực Expo
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
-        if: ${{ secrets.EXPO_TOKEN != '' }}
 
-      - name: Cài đặt dependencies để tính fingerprint EAS
-        if: ${{ secrets.EXPO_TOKEN != '' }}
+      - name: Cài đặt thư viện Frontend
         run: npm install --legacy-peer-deps
 
       - name: Tự động kích hoạt Build Android APK trên Expo Cloud
-        if: ${{ secrets.EXPO_TOKEN != '' }}
-        run: eas build --profile preview --platform android --non-interactive --no-wait
-
-      - name: Thông báo khi chưa cấu hình EXPO_TOKEN
-        if: ${{ secrets.EXPO_TOKEN == '' }}
-        run: echo "ℹ️ Thêm EXPO_TOKEN vào GitHub Repository Secrets để bật tự động build APK mỗi khi push lên main."
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then
+            eas build --profile preview --platform android --non-interactive --no-wait
+          else
+            echo "Chưa cấu hình EXPO_TOKEN trong GitHub Secrets."
+          fi
