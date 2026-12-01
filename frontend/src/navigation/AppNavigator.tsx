@@ -112,7 +112,7 @@ const MainTabs = () => {
           paddingVertical: 0,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: '600',
           marginTop: 2,
           marginBottom: 0,
@@ -123,32 +123,32 @@ const MainTabs = () => {
       <Tab.Screen 
         name="Home" 
         component={HomeScreen}
-        options={{ tabBarLabel: 'Home' }}
+        options={{ tabBarLabel: 'Trang chủ' }}
       />
       <Tab.Screen 
         name="Explore" 
         component={ExploreScreen}
-        options={{ tabBarLabel: 'Explore' }}
+        options={{ tabBarLabel: 'Khám phá' }}
       />
       <Tab.Screen 
         name="Bookings" 
         component={BookingsScreen}
         options={{ 
-          tabBarLabel: 'Trips',
+          tabBarLabel: 'Chuyến đi',
         }}
       />
       <Tab.Screen 
         name="Favorites" 
         component={FavoritesScreen}
         options={{ 
-          tabBarLabel: 'Saved',
+          tabBarLabel: 'Yêu thích',
         }}
       />
       <Tab.Screen 
         name="Profile" 
         component={ProfileScreen}
         options={{ 
-          tabBarLabel: 'Profile',
+          tabBarLabel: 'Hồ sơ',
         }}
       />
     </Tab.Navigator>
