@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { Platform } from 'react-native';
 import { tokenStorage } from '../utils/tokenStorage';
 
@@ -101,95 +101,100 @@ export const API_CONFIG = {
   TIMEOUT: 10000, // 10 seconds
 };
 
-// HTTP Client helper
+// Khởi tạo Axios Instance dùng chung toàn ứng dụng
+export const apiClient: AxiosInstance = axios.create({
+  baseURL: API_CONFIG.BASE_URL,
+  timeout: API_CONFIG.TIMEOUT,
+  headers: {
+    'Content-Type': 'application/json; charset=UTF-8',
+    Accept: 'application/json; charset=UTF-8',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+  },
+});
+
+// Axios Request Interceptor: Tự động đính kèm JWT Token từ Expo SecureStore / AsyncStorage
+apiClient.interceptors.request.use(
+  async (config) => {
+    const token = await tokenStorage.get();
+    if (token) {
+      config.headers = config.headers || ({} as any);
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    console.log(`🌐 Axios Request: ${(config.method || 'GET').toUpperCase()} ${config.baseURL}${config.url}`);
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// HTTP Client helper sử dụng Axios
 export class HttpClient {
   private static async request<T>(
     endpoint: string,
-    options: RequestInit = {}
+    config: AxiosRequestConfig = {}
   ): Promise<T> {
-    const url = `${API_CONFIG.BASE_URL}${endpoint}`;
-    
-    // Debug logging
-    console.log(`🌐 API Request: ${options.method || 'GET'} ${url}`);
-    
-    const defaultHeaders: Record<string, string> = {
-      'Content-Type': 'application/json; charset=UTF-8',
-      'Accept': 'application/json; charset=UTF-8',
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
-      'Pragma': 'no-cache',
-      'Expires': '0',
-    };
-
-    // Add Authorization header if token exists (Expo SecureStore on mobile / AsyncStorage on web)
-    const token = await tokenStorage.get();
-    if (token) {
-      defaultHeaders['Authorization'] = `Bearer ${token}`;
-    }
-
-    const config: RequestInit = {
-      ...options,
-      headers: {
-        ...defaultHeaders,
-        ...options.headers,
-      },
-      // timeout: API_CONFIG.TIMEOUT, // timeout not supported in React Native fetch
-    };
-
     try {
-      const response = await fetch(url, config);
-      
-      if (!response.ok) {
-        if (response.status === 404) {
-          throw new Error(`No static resource ${endpoint}.`);
-        }
-        const errorData = await response.json().catch(() => ({}));
-        const validationMessage = Array.isArray(errorData?.errors)
-          ? errorData.errors
-              .map((e: any) => {
-                const msg = e?.defaultMessage || e?.message;
-                const field = e?.field || e?.fieldName;
-                if (msg && field) return `${field}: ${msg}`;
-                return msg || (typeof e === 'string' ? e : null);
-              })
-              .filter(Boolean)
-              .join(', ')
-          : undefined;
-        const message =
-          validationMessage ||
-          errorData?.message ||
-          errorData?.error ||
-          `HTTP ${response.status}: ${response.statusText}`;
-        throw new Error(message);
-      }
+      const response = await apiClient.request({
+        url: endpoint,
+        ...config,
+      });
 
       // Handle empty responses (204 No Content, etc.)
-      const contentType = response.headers.get('content-type');
-      if (!contentType || !contentType.includes('application/json') || response.status === 204) {
-        return {} as T; // Return empty object for void responses
+      if (response.status === 204 || response.data === '' || response.data == null) {
+        return {} as T;
       }
 
-      const data = await response.json();
-      
+      const data = response.data;
+
       // Handle API response format: { success: boolean, message: string, data: T }
-      if (data.success !== undefined) {
+      if (typeof data === 'object' && data.success !== undefined) {
         if (!data.success) {
           throw new Error(data.message || 'API request failed');
         }
         return data.data;
       }
-      
+
       return data;
     } catch (error: any) {
+      let finalMessage = error?.message || 'API request failed';
+
+      if (axios.isAxiosError(error) && error.response) {
+        const status = error.response.status;
+        if (status === 404) {
+          finalMessage = `No static resource ${endpoint}.`;
+        } else {
+          const errorData = error.response.data || {};
+          const validationMessage = Array.isArray(errorData?.errors)
+            ? errorData.errors
+                .map((e: any) => {
+                  const msg = e?.defaultMessage || e?.message;
+                  const field = e?.field || e?.fieldName;
+                  if (msg && field) return `${field}: ${msg}`;
+                  return msg || (typeof e === 'string' ? e : null);
+                })
+                .filter(Boolean)
+                .join(', ')
+            : undefined;
+          finalMessage =
+            validationMessage ||
+            errorData?.message ||
+            errorData?.error ||
+            `HTTP ${status}: ${error.response.statusText || 'Request failed'}`;
+        }
+      }
+
       // Không log lỗi nếu endpoint chưa được implement (404 hoặc "No static resource")
       // Hoặc nếu là lỗi "already in favorites" (được xử lý ở service layer)
-      const errorMessage = error?.message || '';
-      if (!errorMessage.includes('No static resource') && 
-          !errorMessage.includes('404') &&
-          !errorMessage.includes('already in favorites') &&
-          !errorMessage.includes('already exists')) {
-        console.error('API Request failed:', error);
+      if (
+        !finalMessage.includes('No static resource') &&
+        !finalMessage.includes('404') &&
+        !finalMessage.includes('already in favorites') &&
+        !finalMessage.includes('already exists')
+      ) {
+        console.error('Axios API Request failed:', finalMessage);
       }
-      throw error;
+      throw new Error(finalMessage);
     }
   }
 
@@ -200,14 +205,14 @@ export class HttpClient {
   static async post<T>(endpoint: string, data?: any): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'POST',
-      body: data ? JSON.stringify(data) : undefined,
+      data,
     });
   }
 
   static async put<T>(endpoint: string, data?: any): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'PUT',
-      body: data ? JSON.stringify(data) : undefined,
+      data,
     });
   }
 

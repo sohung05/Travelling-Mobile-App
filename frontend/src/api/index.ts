@@ -5,7 +5,7 @@ export { authService } from './authService';
 export { reviewService } from './reviewService';
 export { notificationService } from './notificationService';
 export { paymentMethodService } from './paymentMethodService';
-export { API_CONFIG, HttpClient, ApiError } from './config';
+export { API_CONFIG, apiClient, HttpClient, ApiError } from './config';
 export * from './mockData';
 // React Query hooks for caching & optimistic updates
 export * from './cache/destinationHooks';
