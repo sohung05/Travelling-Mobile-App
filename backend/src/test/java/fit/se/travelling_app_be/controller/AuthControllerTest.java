@@ -1,6 +1,7 @@
 package fit.se.travelling_app_be.controller;
 
 import fit.se.travelling_app_be.dto.request.LoginRequest;
+import fit.se.travelling_app_be.dto.request.ChangePasswordRequest;
 import fit.se.travelling_app_be.dto.response.ApiResponse;
 import fit.se.travelling_app_be.dto.response.AuthResponse;
 import fit.se.travelling_app_be.entity.User;
@@ -64,6 +65,43 @@ class AuthControllerTest {
         assertEquals("Login successful", response.getBody().getMessage());
         assertEquals("USR001", response.getBody().getData().getUser().getId());
         assertEquals("Nguyễn Văn An", response.getBody().getData().getUser().getFullName());
+    }
+
+    @Test
+    void testChangePassword_Success() {
+        ChangePasswordRequest request = new ChangePasswordRequest();
+        request.setCurrentPassword("nguyenvanan123");
+        request.setNewPassword("newPassword123");
+
+        when(userService.findById("USR001")).thenReturn(Optional.of(sampleUser));
+        when(passwordEncoder.matches("nguyenvanan123", "nguyenvanan123")).thenReturn(true);
+
+        ResponseEntity<ApiResponse<String>> response =
+            authController.changePassword("USR001", request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().isSuccess());
+        verify(userService, times(1)).changePassword("USR001", "newPassword123");
+    }
+
+    @Test
+    void testChangePassword_WrongCurrentPassword() {
+        ChangePasswordRequest request = new ChangePasswordRequest();
+        request.setCurrentPassword("wrongPassword");
+        request.setNewPassword("newPassword123");
+
+        when(userService.findById("USR001")).thenReturn(Optional.of(sampleUser));
+        when(passwordEncoder.matches("wrongPassword", "nguyenvanan123")).thenReturn(false);
+
+        ResponseEntity<ApiResponse<String>> response =
+            authController.changePassword("USR001", request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertFalse(response.getBody().isSuccess());
+        assertEquals("Mật khẩu hiện tại không đúng", response.getBody().getMessage());
+        verify(userService, never()).changePassword(anyString(), anyString());
     }
 
     @Test

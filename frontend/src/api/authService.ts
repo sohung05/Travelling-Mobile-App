@@ -192,8 +192,15 @@ class AuthService {
   }
 
 
-  async changePassword(userId: string, newPassword: string): Promise<void> {
-    await HttpClient.put(`${API_CONFIG.ENDPOINTS.USER}/${userId}/password`, newPassword);
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string
+  ): Promise<void> {
+    await HttpClient.put(
+      `${API_CONFIG.ENDPOINTS.USER}/${userId}/password`,
+      { currentPassword, newPassword }
+    );
   }
 
   // Auto-refresh token if needed (for production)

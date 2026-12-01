@@ -2,6 +2,7 @@ package fit.se.travelling_app_be.controller;
 
 import fit.se.travelling_app_be.dto.request.LoginRequest;
 import fit.se.travelling_app_be.dto.request.RegisterRequest;
+import fit.se.travelling_app_be.dto.request.ChangePasswordRequest;
 import fit.se.travelling_app_be.dto.request.SendOtpRequest;
 import fit.se.travelling_app_be.dto.request.VerifyOtpRequest;
 import fit.se.travelling_app_be.dto.response.ApiResponse;
@@ -162,9 +163,44 @@ public class AuthController {
     }
     
     @PutMapping("/user/{id}/password")
-    public ResponseEntity<ApiResponse<String>> changePassword(@PathVariable String id, @RequestBody String newPassword) {
+    public ResponseEntity<ApiResponse<String>> changePassword(
+            @PathVariable String id,
+            @Valid @RequestBody ChangePasswordRequest request) {
         try {
-            userService.changePassword(id, newPassword);
+            Optional<User> userOptional = userService.findById(id);
+            if (userOptional.isEmpty()) {
+                return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("Không tìm thấy tài khoản"));
+            }
+
+            User user = userOptional.get();
+            String storedPassword = user.getPassword();
+            String currentPassword = request.getCurrentPassword();
+            boolean passwordMatches = false;
+
+            try {
+                passwordMatches = storedPassword != null
+                    && passwordEncoder.matches(currentPassword, storedPassword);
+            } catch (IllegalArgumentException ex) {
+                passwordMatches = false;
+            }
+
+            if (!passwordMatches && storedPassword != null
+                    && storedPassword.equals(currentPassword)) {
+                passwordMatches = true;
+            }
+
+            if (!passwordMatches) {
+                return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("Mật khẩu hiện tại không đúng"));
+            }
+
+            if (currentPassword.equals(request.getNewPassword())) {
+                return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("Mật khẩu mới phải khác mật khẩu hiện tại"));
+            }
+
+            userService.changePassword(id, request.getNewPassword());
             return ResponseEntity.ok(ApiResponse.success("Password changed successfully"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest()
