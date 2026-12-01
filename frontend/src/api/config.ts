@@ -27,10 +27,10 @@ import { tokenStorage } from '../utils/tokenStorage';
 // ============================================
 
 // IP local của máy tính (thay bằng IP của bạn)
-const LOCAL_IP = ' 192.168.10.1'; // ⚠️ THAY ĐỔI IP NÀY!
+const LOCAL_IP = '192.168.1.220'; // ⚠️ THAY ĐỔI IP NÀY!
 
-// URL backend production (nếu deploy cloud)
-const PRODUCTION_URL = 'https:// 192.168.10.1:8080/api'; // ⚠️ THAY ĐỔI URL NÀY!
+// URL backend production (nếu deploy cloud thì đổi thành https://your-backend.onrender.com/api)
+const PRODUCTION_URL = 'http://192.168.1.220:8080/api'; // ⚠️ THAY ĐỔI URL NÀY!
 
 const getBaseUrl = () => {
   if (__DEV__) {
