@@ -26,10 +26,13 @@
       "package": "com.yourcompany.travellingapp",
       "usesCleartextTraffic": true,
       "permissions": [
-        "INTERNET",
-        "ACCESS_NETWORK_STATE",
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ],
       "config": {
         "googleMaps": {
@@ -40,11 +43,6 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
-    },
-    "extra": {
-      "eas": {
-        "projectId": "d17034d9-3405-486a-8a3c-22f02257f9e4"
-      }
     },
     "plugins": [
       "expo-secure-store",
@@ -61,6 +59,12 @@
           "faceIDPermission": "Travelling App sử dụng Face ID / Vân tay để đăng nhập nhanh và bảo mật."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "8848bd26-ea44-4308-9697-836fa688e178"
+      }
+    },
+    "owner": "sohung"
   }
 }

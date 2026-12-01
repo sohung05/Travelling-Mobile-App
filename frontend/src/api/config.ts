@@ -29,10 +29,13 @@ import { tokenStorage } from '../utils/tokenStorage';
 // IP local của máy tính (thay bằng IP của bạn)
 const LOCAL_IP = '192.168.1.220'; // ⚠️ THAY ĐỔI IP NÀY!
 
-// URL backend production (nếu deploy cloud thì đổi thành https://your-backend.onrender.com/api)
-const PRODUCTION_URL = 'http://192.168.1.220:8080/api'; // ⚠️ THAY ĐỔI URL NÀY!
+// URL backend production trên Render.com (chạy online trên Internet)
+const PRODUCTION_URL = 'https://travelling-mobile-app.onrender.com/api';
 
 const getBaseUrl = () => {
+  if (process.env.EXPO_PUBLIC_API_URL) {
+    return process.env.EXPO_PUBLIC_API_URL;
+  }
   if (__DEV__) {
     // Development mode (khi chạy "expo start")
     if (Platform.OS === 'android') {
@@ -44,7 +47,6 @@ const getBaseUrl = () => {
     }
   }
   // Production mode (khi build APK/IPA với EAS Build)
-  // ⚠️ QUAN TRỌNG: Thay đổi PRODUCTION_URL ở trên!
   return PRODUCTION_URL;
 };
 
@@ -98,7 +100,7 @@ export const API_CONFIG = {
     PAYMENT_METHODS_USER: '/payment-methods/user',
     PROCESS_PAYMENT: '/payments/process',
   },
-  TIMEOUT: 10000, // 10 seconds
+  TIMEOUT: 45000, // 45 seconds (hỗ trợ Render Free wake-up khi cold start)
 };
 
 // Khởi tạo Axios Instance dùng chung toàn ứng dụng
