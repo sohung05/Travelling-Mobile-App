@@ -24,7 +24,6 @@
         "backgroundColor": "#FF6B6B"
       },
       "package": "com.yourcompany.travellingapp",
-      "usesCleartextTraffic": true,
       "permissions": [
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
@@ -58,7 +57,8 @@
         {
           "faceIDPermission": "Travelling App sử dụng Face ID / Vân tay để đăng nhập nhanh và bảo mật."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "eas": {
